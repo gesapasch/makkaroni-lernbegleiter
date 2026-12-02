@@ -188,6 +188,7 @@ select,input[type=text]{font:inherit;padding:8px 10px;border-radius:10px;border:
 .cloud.fly{transform:translateY(-140px) scale(.5);opacity:0}
 .tips{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
 .tips>div{background:var(--surface-2);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.esel{background:var(--pasta-soft);border-radius:12px;padding:10px 12px;line-height:1.45}
 @media (max-width:560px){
   .moods{grid-template-columns:repeat(3,minmax(0,1fr))}
   .subjects,.opts{grid-template-columns:1fr}
@@ -254,6 +255,7 @@ const GEN={
 };
 
 const SUBJECTS=window.SUBJECTS;
+const ESEL=window.ESEL||[];
 const TOPICS={};SUBJECTS.forEach(s=>s.topics.forEach(t=>{t.subject=s.id;TOPICS[t.id]=t}));
 
 /* ================= Fragen bauen ================= */
@@ -430,7 +432,7 @@ function renderSubject(sid){const s=SUBJECTS.find(x=>x.id===sid);
   <p class="muted">Tipp: Wähle ein Thema, das ihr gerade in der Schule habt. Jede Runde hat bis zu ${ROUND} Aufgaben.</p>
   <div class="topics">${s.topics.map(t=>{const acc=topicAcc(t.id);return `<div class="topic"><div style="min-width:0"><div class="name">${t.name}</div><div class="desc">${t.desc}</div>${acc!==null?`<div class="meter" title="${acc} % richtig"><i style="width:${acc}%"></i></div>`:""}</div>
    <div class="acts">${t.vocab?`<button class="btn" data-act="cards" data-id="${t.id}">Karteikarten</button>`:""}<button class="btn primary" data-act="quiz" data-id="${t.id}">${t.vocab?"Quiz":"Los geht's"}</button></div></div>`}).join("")}</div>
-  <button class="btn" data-act="mix" data-id="${s.id}">Gemischte Runde ${s.name}</button>`}
+  <div class="row"><button class="btn" data-act="mix" data-id="${s.id}">Gemischte Runde ${s.name}</button><button class="btn" data-act="esel-list" data-id="${s.id}">💡 Eselsbrücken</button></div>`}
 
 /* ---------- Quiz ---------- */
 function startQuiz(questions,meta){if(!questions.length){toast("Hier gibt es gerade nichts zu üben.");return}
@@ -452,9 +454,11 @@ function answer(idx){const v=view;if(v.answered)return;v.answered=true;const q=v
   if(q.id){if(ok){if(S.box[q.id]){S.box[q.id]++;if(S.box[q.id]>3)delete S.box[q.id]}}else S.box[q.id]=1}
   if(ok)S.stars++;
   save();
+  v.tip=ok?null:eselFor(q.topic,q.q+" "+q.a);
   const praise=ok?fill(pick(PRAISE_OK)):pick(PRAISE_BAD);
   const fb=document.getElementById("fb");
   fb.innerHTML=`<div class="fb ${ok?"ok":"bad"} pop"><div class="big">${esc(praise)}${ok?" +1 ⭐":""}</div>${(!ok||v.meta.showEx)?`<div>${esc(ok?"":"Richtig ist: "+q.a+(/[.!?“]$/.test(q.a)?" ":". "))}${esc(q.ex)}</div>`:`<div class="muted">${esc(q.ex)}</div>`}
+   ${v.tip?`<div class="esel">💡 <b>Eselsbrücke:</b> ${esc(v.tip)}</div>`:""}
    <div class="row">${!ok?`<button class="speak" data-act="readex">${SPK} Erklärung vorlesen</button>`:""}<span class="spacer"></span><button class="btn primary" data-act="next" id="next">${v.i+1<v.qs.length?"Weiter →":"Fertig!"}</button></div>
    <div class="explain" id="ai" hidden></div></div>`;
   document.querySelector(".chip b").textContent=S.stars;
@@ -482,6 +486,7 @@ function renderCards(){const v=view,[de,en]=v.t.vocab[v.ids[v.i]];
   app.innerHTML=`<div class="qhead"><button class="btn ghost" data-act="quit" aria-label="Runde beenden">✕</button><div class="dots">${dots}</div><span class="chip">⭐ <b>${S.stars}</b></span></div>
   <p class="muted" style="font-weight:800">${esc(v.t.name)} · Karte ${v.i+1} von ${v.ids.length}. ${v.t.lang==="de"?"Überleg dir die Antwort, dann dreh die Karte um.":"Sag das englische Wort laut, dann dreh die Karte um."}</p>
   <button class="flash${v.flipped?" back":""}${(v.flipped?en:de).length>22?" long":""} pop" data-act="flip"><div><div class="w">${esc(v.flipped?en:de)}</div><div class="hint">${v.flipped?esc(de):"Tippen zum Umdrehen"}</div></div></button>
+  ${v.flipped&&eselFor(v.t.id,de+" "+en)?`<div class="esel pop">💡 <b>Eselsbrücke:</b> ${esc(eselFor(v.t.id,de+" "+en))} <button class="link" data-act="esel-card">vorlesen</button></div>`:""}
   <div class="row">${v.flipped?`<button class="speak" data-act="sayen">${SPK} Nochmal anhören</button><span class="spacer"></span><button class="btn" data-act="card" data-ok="0">Noch üben</button><button class="btn primary" data-act="card" data-ok="1">Wusste ich! ✓</button>`:`<button class="speak" data-act="sayde">${SPK} Vorlesen</button>`}</div>`}
 function flip(){view.flipped=!view.flipped;renderCards();if(view.flipped)speak(view.t.vocab[view.ids[view.i]][1],view.t.lang||"en")}
 function cardResult(ok){const v=view;const id=v.t.id+"#v"+v.ids[v.i];v.results.push(ok);
@@ -722,6 +727,14 @@ function renderWohl(){const v=view;
 }
 function moodPick(i){view.mood=i;view.text=fill(pick(MOODS[i].t));renderWohl();speak(view.text)}
 
+/* ================= Eselsbrücken ================= */
+function eselFor(tid,text){for(const e of ESEL){if(e.o||!e.t)continue;if(!e.t.split(",").includes(tid))continue;if(e.m&&!new RegExp(e.m,"i").test(text))continue;return e.x}return null}
+function renderEsel(sid){const s=SUBJECTS.find(x=>x.id===sid);const seen=new Set();const groups=[];
+  const general=ESEL.map((e,i)=>({e,i})).filter(({e})=>e.o&&e.s===sid);if(general.length)groups.push(["Allgemein",general]);
+  s.topics.forEach(t=>{const items=ESEL.map((e,i)=>({e,i})).filter(({e})=>!e.o&&e.t&&e.t.split(",").includes(t.id)&&!seen.has(e.x));items.forEach(({e})=>seen.add(e.x));if(items.length)groups.push([t.name,items])});
+  app.innerHTML=`<div class="top"><button class="btn ghost" data-act="subject" data-id="${sid}">← Zurück</button></div><h1>💡 Eselsbrücken ${s.name}</h1><p class="muted">Kleine Merkhilfen. Tipp auf den Lautsprecher, dann lese ich sie dir vor.</p>
+  ${groups.map(([n,items])=>`<div class="panel"><h2>${esc(n)}</h2>${items.map(({e,i})=>`<div class="esel row" style="flex-wrap:nowrap;align-items:flex-start"><span style="flex:1;min-width:0">${esc(e.x)}</span><button class="speak" data-act="esel-say" data-i="${i}" aria-label="Vorlesen">${SPK}</button></div>`).join("")}</div>`).join("")}`}
+
 /* ================= Router ================= */
 function render(){
   if(view.name==="home")renderHome();
@@ -730,6 +743,7 @@ function render(){
   else if(view.name==="parents")renderParents();
   else if(view.name==="pin")renderPin();
   else if(view.name==="wohl")renderWohl();
+  else if(view.name==="esel")renderEsel(view.id);
 }
 function go(v){stopGame();view=v;render();window.scrollTo({top:0})}
 app.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act,id=b.dataset.id;
@@ -745,7 +759,7 @@ app.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)re
     case "next":next();break;
     case "readq":readQ();break;
     case "readen":speak(view.qs[view.i].en,"en");break;
-    case "readex":{const q=view.qs[view.i];speak("Richtig ist: "+spokenQ(q.a)+". "+spokenQ(q.ex));break}
+    case "readex":{const q=view.qs[view.i];speak("Richtig ist: "+spokenQ(q.a)+". "+spokenQ(q.ex)+(view.tip?" Eselsbrücke: "+view.tip:""));break}
     case "askai":askAi();break;
     case "quit":{const sid=view.meta&&view.meta.subject;if(view.results&&view.results.length)toast("Deine Sterne sind gespeichert.");go(sid?{name:"subject",id:sid}:{name:"home"});break}
     case "flip":flip();break;
@@ -767,6 +781,9 @@ app.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)re
     case "mut-say":speak(MUT[view.mut]);break;
     case "mut-next":{let i;do{i=rnd(0,MUT.length-1)}while(i===view.mut);view.mut=i;renderWohl();speak(MUT[i]);break}
     case "tips-say":speak([...document.querySelectorAll(".tips>div")].map(d=>d.textContent.replace(/^(.*?)([A-ZÄÖÜ][a-zäöü]+ )/,"$1. $2")).join(" "));break;
+    case "esel-list":stopGame();view={name:"esel",id};renderEsel(id);window.scrollTo({top:0});break;
+    case "esel-say":speak(ESEL[+b.dataset.i].x);break;
+    case "esel-card":{const [de,en]=view.t.vocab[view.ids[view.i]];const t=eselFor(view.t.id,de+" "+en);t&&speak(t);break}
     case "game":startGame(id);break;
     case "gamelocked":{const g=GAMES.find(x=>x.id===id);toast(`Noch ${g.need-S.stars} Sterne, dann ist ${g.n} frei!`);break}
     case "pausepick":go({name:"home"});setTimeout(()=>{const el=document.querySelector(".games");el&&el.scrollIntoView({behavior:"smooth",block:"center"})},50);break;
