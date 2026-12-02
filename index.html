@@ -163,6 +163,13 @@ select,input[type=text]{font:inherit;padding:8px 10px;border-radius:10px;border:
 .catch-area{position:relative;height:340px;border-radius:20px;background:var(--surface-2);overflow:hidden;display:grid;place-items:center}
 .nudel{position:absolute;width:80px;height:68px;border:0;background:none;padding:0;transition:left .15s,top .15s}
 .c-start{min-width:140px}
+/* pin */
+.pinbox{max-width:420px;margin:0 auto;width:100%;align-items:center;text-align:center}
+.pindots{display:flex;gap:14px;justify-content:center}
+.pindots i{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--ink)}
+.pindots i.on{background:var(--ink)}
+.keypad{display:grid;grid-template-columns:repeat(3,72px);gap:10px;justify-content:center}
+.key{height:64px;border-radius:16px;border:1.5px solid var(--line);background:var(--surface-2);font-family:var(--font-display);font-size:1.5rem;font-weight:600}
 @media (max-width:560px){
   .subjects,.opts{grid-template-columns:1fr}
   .hero{grid-template-columns:1fr;justify-items:center;text-align:left}
@@ -519,6 +526,7 @@ function renderParents(){
     <p><b>iPad/iPhone:</b> Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch → z. B. „Anna (Premium)“ oder „Helena (Erweitert)“ laden. Danach diese Seite neu öffnen und die Stimme hier auswählen.</p>
     <p><b>Android:</b> Einstellungen → System → Sprachen → Sprachausgabe (Text-in-Sprache) → „Google Sprachausgabe“ wählen → Zahnrad → Sprachdaten installieren → Deutsch.</p>
     <p><b>Windows-PC:</b> Die Seite im Browser Microsoft Edge öffnen. Dort gibt es sehr natürliche Stimmen wie „Katja Online (Natural)“. In Chrome ist „Google Deutsch“ die beste Wahl.</p></div></details>
+   <div><button class="link" data-act="pin-change">Eltern-PIN ändern</button></div>
    <p class="muted" style="font-size:.88rem">Speicherort: ${dbState==="cloud"?"Fortschritt wird online gespeichert.":"Der Fortschritt wird in diesem Browser auf diesem Gerät gespeichert. Bitte immer dasselbe Gerät und denselben Browser nutzen und keine Browserdaten löschen."}</p>
    ${confirmReset?`<div class="confirm"><b>Wirklich alles zurücksetzen?</b> Sterne, Sticker, Statistik und Wiederholungskiste werden gelöscht.<div class="row"><button class="btn" data-act="reset-no">Abbrechen</button><button class="btn" style="background:var(--bad);color:#fff" data-act="reset-yes">Ja, zurücksetzen</button></div></div>`:`<div><button class="link" data-act="reset">Fortschritt zurücksetzen …</button></div>`}
   </div>
@@ -594,17 +602,54 @@ function catchEnd(){const sc=view.catchScore||0;S.games=S.games||{};const rec=sc
   const txt=rec?`Neuer Rekord: ${sc} Makkaroni gefangen!`:`${sc} Makkaroni gefangen! Gut gemacht.`;
   document.getElementById("c-end").innerHTML=`<div class="fb ok pop"><div class="big">${esc(txt)}</div><div class="row"><button class="btn" data-act="home">Weiter lernen</button></div></div>`;if(rec)confetti();speak(txt)}
 
+/* ================= Eltern-PIN (Kinderschutz) ================= */
+const PIN_KEY="makkaroni-eltern-pin";
+let parentsOK=false;
+function getPinHash(){try{return localStorage.getItem(PIN_KEY)}catch(e){return null}}
+function setPinHash(h){try{if(h===null)localStorage.removeItem(PIN_KEY);else localStorage.setItem(PIN_KEY,h)}catch(e){}}
+async function hashPin(pin){const txt="makkaroni:"+pin;
+  try{if(window.crypto&&crypto.subtle){const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(txt));return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("")}}catch(e){}
+  let h=5381;for(const c of txt)h=((h*33)^c.charCodeAt(0))>>>0;return "d"+h.toString(16)}
+function openParents(){if(parentsOK)return go({name:"parents"});go({name:"pin",mode:getPinHash()?"enter":"setup",entry:"",first:"",msg:""})}
+function renderPin(){const v=view;
+  const titles={enter:"PIN eingeben",setup:"Neue Eltern-PIN festlegen",confirm:"PIN noch einmal eingeben"};
+  const hints={enter:"Dieser Bereich ist für Eltern.",setup:"Wählen Sie 4 Ziffern. Die PIN wird nur auf diesem Gerät gespeichert.",confirm:"Zur Sicherheit bitte wiederholen."};
+  if(v.mode==="reset"){app.innerHTML=`<div class="top"><button class="btn ghost" data-act="home">← Zurück</button></div>
+   <div class="card pop" style="max-width:420px;margin:0 auto;width:100%"><h1>PIN vergessen?</h1><p>Lösen Sie diese Aufgabe, dann können Sie eine neue PIN festlegen.</p>
+   <div class="qtext" style="text-align:center">${v.a} · ${v.b} = ?</div>
+   <form id="reset-form" class="row" style="justify-content:center"><input type="text" inputmode="numeric" id="reset-ans" autocomplete="off" style="width:140px;font-size:1.3rem;text-align:center"><button class="btn primary" type="submit">Prüfen</button></form>
+   <p id="pin-msg" class="muted" style="text-align:center;min-height:1.5em">${esc(v.msg||"")}</p></div>`;
+   document.getElementById("reset-form").addEventListener("submit",e=>{e.preventDefault();const val=+document.getElementById("reset-ans").value.replace(/\D/g,"");
+     if(val===v.a*v.b){setPinHash(null);go({name:"pin",mode:"setup",entry:"",first:"",msg:"Richtig! Legen Sie jetzt eine neue PIN fest."})}else{v.msg="Leider falsch. Versuchen Sie es noch einmal.";renderPin()}});
+   return}
+  const dots=[0,1,2,3].map(i=>`<i class="${i<v.entry.length?"on":""}"></i>`).join("");
+  app.innerHTML=`<div class="top"><button class="btn ghost" data-act="home">← Zurück</button></div>
+  <div class="card pop pinbox"><div style="font-size:2.2rem">🔒</div><h1>${titles[v.mode]}</h1><p class="muted">${hints[v.mode]}</p>
+   <div class="pindots" aria-label="${v.entry.length} von 4 Ziffern">${dots}</div><p id="pin-msg" style="min-height:1.5em;font-weight:700;color:var(--bad)">${esc(v.msg||"")}</p>
+   <div class="keypad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button class="key" data-act="pin-key" data-k="${n}">${n}</button>`).join("")}<span></span><button class="key" data-act="pin-key" data-k="0">0</button><button class="key" data-act="pin-del" aria-label="Löschen">⌫</button></div>
+   ${v.mode==="enter"?`<button class="link" data-act="pin-forgot">PIN vergessen?</button>`:""}</div>`}
+async function pinKey(k){const v=view;if(v.entry.length>=4)return;v.entry+=k;v.msg="";renderPin();if(v.entry.length<4)return;
+  const entry=v.entry;
+  if(v.mode==="setup"){setTimeout(()=>{v.first=entry;v.entry="";v.mode="confirm";renderPin()},200);return}
+  if(v.mode==="confirm"){if(entry===v.first){setPinHash(await hashPin(entry));parentsOK=true;toast("PIN gespeichert");go({name:"parents"})}
+    else{v.mode="setup";v.entry="";v.first="";v.msg="Die PINs waren unterschiedlich. Bitte neu festlegen.";renderPin()}return}
+  if(await hashPin(entry)===getPinHash()){parentsOK=true;go({name:"parents"})}
+  else{v.entry="";v.msg="Falsche PIN.";renderPin();const d=document.querySelector(".pindots");d&&d.classList.add("wiggle")}}
+function pinDel(){view.entry=view.entry.slice(0,-1);renderPin()}
+function pinForgot(){go({name:"pin",mode:"reset",a:rnd(13,49),b:rnd(12,29),msg:""})}
+
 /* ================= Router ================= */
 function render(){
   if(view.name==="home")renderHome();
   else if(view.name==="subject")renderSubject(view.id);
   else if(view.name==="stickers")renderStickers();
   else if(view.name==="parents")renderParents();
+  else if(view.name==="pin")renderPin();
 }
 function go(v){stopGame();view=v;render();window.scrollTo({top:0})}
 app.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act,id=b.dataset.id;
   switch(a){
-    case "home":confirmReset=false;go({name:"home"});break;
+    case "home":confirmReset=false;parentsOK=false;go({name:"home"});break;
     case "subject":go({name:"subject",id});break;
     case "quiz":{const t=TOPICS[id];startQuiz(buildRound(t),{title:t.name,subject:t.subject,again:{k:"quiz",id}});window.scrollTo({top:0});break}
     case "cards":startCards(id);window.scrollTo({top:0});break;
@@ -638,12 +683,16 @@ app.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)re
     case "catch-start":catchStart();break;
     case "catch-hit":catchHit();break;
     case "stickers":go({name:"stickers"});break;
-    case "parents":go({name:"parents"});break;
+    case "parents":openParents();break;
+    case "pin-key":pinKey(b.dataset.k);break;
+    case "pin-del":pinDel();break;
+    case "pin-forgot":pinForgot();break;
+    case "pin-change":go({name:"pin",mode:"setup",entry:"",first:"",msg:""});break;
     case "reset":confirmReset=true;renderParents();break;
     case "reset-no":confirmReset=false;renderParents();break;
     case "reset-yes":{const name=S.name,settings=S.settings;S=defaultState();S.name=name;S.settings=settings;confirmReset=false;save();renderParents();toast("Zurückgesetzt");break}
   }});
-document.addEventListener("keydown",e=>{if(view.name==="quiz"&&!view.answered&&/^[1-4]$/.test(e.key)){const i=+e.key-1;if(i<view.qs[view.i].opts.length)answer(i)}else if(view.name==="quiz"&&view.answered&&e.key==="Enter"&&document.activeElement&&document.activeElement.id!=="next"){next()}});
+document.addEventListener("keydown",e=>{if(view.name==="pin"&&view.mode!=="reset"){if(/^[0-9]$/.test(e.key))pinKey(e.key);else if(e.key==="Backspace")pinDel();return}if(view.name==="quiz"&&!view.answered&&/^[1-4]$/.test(e.key)){const i=+e.key-1;if(i<view.qs[view.i].opts.length)answer(i)}else if(view.name==="quiz"&&view.answered&&e.key==="Enter"&&document.activeElement&&document.activeElement.id!=="next"){next()}});
 
 /* ================= Kleinkram ================= */
 let toastT;function toast(msg){let t=document.querySelector(".toast");if(!t){t=document.createElement("div");t.className="toast";t.setAttribute("role","status");document.body.appendChild(t)}t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)}
