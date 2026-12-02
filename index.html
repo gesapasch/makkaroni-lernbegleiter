@@ -386,7 +386,7 @@ function answer(idx){const v=view;if(v.answered)return;v.answered=true;const q=v
   save();
   const praise=ok?fill(pick(PRAISE_OK)):pick(PRAISE_BAD);
   const fb=document.getElementById("fb");
-  fb.innerHTML=`<div class="fb ${ok?"ok":"bad"} pop"><div class="big">${esc(praise)}${ok?" +1 ⭐":""}</div>${(!ok||v.meta.showEx)?`<div>${esc(ok?"":"Richtig ist: "+q.a+". ")}${esc(q.ex)}</div>`:`<div class="muted">${esc(q.ex)}</div>`}
+  fb.innerHTML=`<div class="fb ${ok?"ok":"bad"} pop"><div class="big">${esc(praise)}${ok?" +1 ⭐":""}</div>${(!ok||v.meta.showEx)?`<div>${esc(ok?"":"Richtig ist: "+q.a+(/[.!?“]$/.test(q.a)?" ":". "))}${esc(q.ex)}</div>`:`<div class="muted">${esc(q.ex)}</div>`}
    <div class="row">${!ok?`<button class="speak" data-act="readex">${SPK} Erklärung vorlesen</button>`:""}<span class="spacer"></span><button class="btn primary" data-act="next" id="next">${v.i+1<v.qs.length?"Weiter →":"Fertig!"}</button></div>
    <div class="explain" id="ai" hidden></div></div>`;
   document.querySelector(".chip b").textContent=S.stars;
