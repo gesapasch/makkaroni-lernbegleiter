@@ -112,7 +112,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 
 /* flashcards */
 .flash{min-height:220px;display:grid;place-items:center;text-align:center;border-radius:24px;border:2px solid var(--line);background:var(--surface);padding:24px;cursor:pointer;width:100%}
-.flash .w{font-family:var(--font-display);font-size:2.2rem;font-weight:600}
+.flash .w{font-family:var(--font-display);font-size:2.2rem;font-weight:600;overflow-wrap:anywhere}
+.flash.long .w{font-size:1.5rem}
 .flash.back{background:var(--pasta-soft);border-color:var(--pasta-deep)}
 .flash .hint{color:var(--muted);font-size:.95rem;margin-top:8px}
 
@@ -259,6 +260,9 @@ const TOPICS={};SUBJECTS.forEach(s=>s.topics.forEach(t=>{t.subject=s.id;TOPICS[t
 function qFromStatic(t,i){const [q,a,w,ex]=t.qs[i];return {id:t.id+"#"+i,topic:t.id,q,a:String(a),opts:shuffle([a,...w].map(String)),ex}}
 function qFromVocab(t,i,dir){const [de,en]=t.vocab[i];dir=dir||pick(["de","en"]);
   const others=shuffle(t.vocab.filter((_,j)=>j!==i)).slice(0,3);
+  if(t.ask){const ex=`${de}: ${en}`;
+    if(dir==="de")return {id:t.id+"#v"+i,topic:t.id,q:t.ask[0].replace("{a}",de),a:en,opts:shuffle([en,...others.map(o=>o[1])]),ex};
+    return {id:t.id+"#v"+i,topic:t.id,q:t.ask[1].replace("{b}",en),a:de,opts:shuffle([de,...others.map(o=>o[0])]),ex}}
   if(dir==="de")return {id:t.id+"#v"+i,topic:t.id,q:`Was heißt „${de}“ auf Englisch?`,a:en,opts:shuffle([en,...others.map(o=>o[1])]),ex:`${de} = ${en}`,en};
   return {id:t.id+"#v"+i,topic:t.id,q:`Was bedeutet „${en}“?`,a:de,opts:shuffle([de,...others.map(o=>o[0])]),ex:`${en} = ${de}`,en}}
 function qFromGen(t){const g=GEN[t.gen]();return {id:null,topic:t.id,q:g.q,a:String(g.a),opts:shuffle([String(g.a),...g.w.map(String)]),ex:g.ex}}
@@ -476,10 +480,10 @@ function startCards(tid){const t=TOPICS[tid];const ids=shuffle([...t.vocab.keys(
 function renderCards(){const v=view,[de,en]=v.t.vocab[v.ids[v.i]];
   const dots=v.ids.map((_,i)=>`<i class="${i<v.results.length?(v.results[i]?"ok":"bad"):""}${i===v.i?" cur":""}"></i>`).join("");
   app.innerHTML=`<div class="qhead"><button class="btn ghost" data-act="quit" aria-label="Runde beenden">✕</button><div class="dots">${dots}</div><span class="chip">⭐ <b>${S.stars}</b></span></div>
-  <p class="muted" style="font-weight:800">${esc(v.t.name)} · Karte ${v.i+1} von ${v.ids.length}. Sag das englische Wort laut, dann dreh die Karte um.</p>
-  <button class="flash${v.flipped?" back":""} pop" data-act="flip"><div><div class="w">${esc(v.flipped?en:de)}</div><div class="hint">${v.flipped?esc(de):"Tippen zum Umdrehen"}</div></div></button>
+  <p class="muted" style="font-weight:800">${esc(v.t.name)} · Karte ${v.i+1} von ${v.ids.length}. ${v.t.lang==="de"?"Überleg dir die Antwort, dann dreh die Karte um.":"Sag das englische Wort laut, dann dreh die Karte um."}</p>
+  <button class="flash${v.flipped?" back":""}${(v.flipped?en:de).length>22?" long":""} pop" data-act="flip"><div><div class="w">${esc(v.flipped?en:de)}</div><div class="hint">${v.flipped?esc(de):"Tippen zum Umdrehen"}</div></div></button>
   <div class="row">${v.flipped?`<button class="speak" data-act="sayen">${SPK} Nochmal anhören</button><span class="spacer"></span><button class="btn" data-act="card" data-ok="0">Noch üben</button><button class="btn primary" data-act="card" data-ok="1">Wusste ich! ✓</button>`:`<button class="speak" data-act="sayde">${SPK} Vorlesen</button>`}</div>`}
-function flip(){view.flipped=!view.flipped;renderCards();if(view.flipped)speak(view.t.vocab[view.ids[view.i]][1],"en")}
+function flip(){view.flipped=!view.flipped;renderCards();if(view.flipped)speak(view.t.vocab[view.ids[view.i]][1],view.t.lang||"en")}
 function cardResult(ok){const v=view;const id=v.t.id+"#v"+v.ids[v.i];v.results.push(ok);
   const ts=S.topics[v.t.id]||(S.topics[v.t.id]={r:0,w:0,last:null});ok?ts.r++:ts.w++;ts.last=dayKey();
   if(ok){S.stars++;if(S.box[id]){S.box[id]++;if(S.box[id]>3)delete S.box[id]}}else S.box[id]=1;
@@ -745,7 +749,7 @@ app.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)re
     case "askai":askAi();break;
     case "quit":{const sid=view.meta&&view.meta.subject;if(view.results&&view.results.length)toast("Deine Sterne sind gespeichert.");go(sid?{name:"subject",id:sid}:{name:"home"});break}
     case "flip":flip();break;
-    case "sayen":speak(view.t.vocab[view.ids[view.i]][1],"en");break;
+    case "sayen":speak(view.t.vocab[view.ids[view.i]][1],view.t.lang||"en");break;
     case "sayde":speak(view.t.vocab[view.ids[view.i]][0]);break;
     case "card":cardResult(b.dataset.ok==="1");break;
     case "again":{const m=view.meta;if(m.cards){startCards(m.tid);break}
