@@ -259,7 +259,7 @@ function buildMix(subjectId){const ts=SUBJECTS.find(s=>s.id===subjectId).topics;
 /* ================= Zustand & Speichern ================= */
 const LS_KEY="makkaroni-lernbegleiter-v1";
 const DOC_PATH="progress/makkaroni";
-function defaultState(){return {v:1,updated:0,name:"Makkaroni",stars:0,rounds:0,perfect:0,reviews:0,streak:0,lastDay:null,days:{},topics:{},subj:{},box:{},log:[],settings:{goal:2,autoRead:false,rate:0.95}}}
+function defaultState(){return {v:1,updated:0,name:"Makkaroni",stars:0,rounds:0,perfect:0,reviews:0,streak:0,lastDay:null,days:{},topics:{},subj:{},box:{},log:[],settings:{goal:2,autoRead:false,rate:0.9,voiceDe:"auto"}}}
 let S=defaultState();
 try{const raw=localStorage.getItem(LS_KEY);if(raw){S=Object.assign(defaultState(),JSON.parse(raw))}}catch(e){}
 let db=null,docRef=null,writing=false,pendingWrite=false,dbState="local";
@@ -293,13 +293,35 @@ function updateStreak(){const today=dayKey();if(S.lastDay===today)return;
 /* ================= Vorlesen ================= */
 let tts=null,ttsTried=false;
 async function getTts(){if(ttsTried)return tts;ttsTried=true;try{if(window.claude&&window.claude.use)tts=await window.claude.use("tts")}catch(e){tts=null}return tts}
-function browserSpeak(text,lang){try{if(!("speechSynthesis" in window))return false;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=lang==="en"?"en-GB":"de-DE";u.rate=S.settings.rate||1;speechSynthesis.speak(u);return true}catch(e){return false}}
+/* Gerätestimmen: die natürlichste verfügbare Stimme wählen */
+const hasSynth=()=>{try{return "speechSynthesis" in window}catch(e){return false}};
+function voicesFor(lang){if(!hasSynth())return [];try{return speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().replace("_","-").startsWith(lang))}catch(e){return []}}
+function voiceScore(v){const n=v.name.toLowerCase();let s=0;
+  if(/premium/.test(n))s+=9; if(/enhanced|erweitert|verbessert/.test(n))s+=8; if(/natural|neural|online/.test(n))s+=8;
+  if(/google/.test(n))s+=5; if(/anna|petra|helena|katja|amala|seraphina|marlene/.test(n))s+=1;
+  if(/eloquence|grandma|grandpa|oma|opa|rocko|shelley|flo|reed|sandy|eddy|compact|kompakt/.test(n))s-=6;
+  if(v.lang.replace("_","-")==="de-DE"||v.lang.replace("_","-")==="en-GB")s+=1; return s}
+function bestVoice(lang){const vs=voicesFor(lang);if(!vs.length)return null;return vs.slice().sort((a,b)=>voiceScore(b)-voiceScore(a))[0]}
+function chosenDeVoice(){const want=S.settings.voiceDe||"auto";if(want==="auto"||want==="claude")return bestVoice("de");return voicesFor("de").find(v=>v.voiceURI===want)||bestVoice("de")}
+function goodDeviceDe(){const v=bestVoice("de");return v&&voiceScore(v)>=5}
+if(hasSynth()){try{speechSynthesis.getVoices();speechSynthesis.addEventListener("voiceschanged",()=>{if(view&&view.name==="parents")renderParents()})}catch(e){}}
+function browserSpeak(text,lang){try{if(!hasSynth())return false;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);
+  const v=lang==="en"?bestVoice("en-gb")||bestVoice("en"):chosenDeVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang=lang==="en"?"en-GB":"de-DE";
+  u.rate=Math.max(.6,Math.min(1.3,(S.settings.rate||0.9)*(lang==="de"?1:1.05)));u.pitch=1.05;speechSynthesis.speak(u);return true}catch(e){return false}}
+async function useClaudeVoice(lang){const t=await getTts();if(!t)return null;
+  if(lang==="en")return t; const want=S.settings.voiceDe||"auto";
+  if(want==="claude")return t; if(want!=="auto")return null; return goodDeviceDe()?null:t}
 async function speak(text,lang="de"){
-  const t=await getTts();
-  if(t){try{await t.speak(text,{language:lang,rate:Math.max(.7,Math.min(1.5,S.settings.rate||1))});return}catch(e){if(e&&(e.code==="not_granted"))tts=null;if(e&&(e.code==="viewer_stopped"||e.code==="busy"))return}}
+  text=String(text).replace(/[„“"»«]/g,"").replace(/…/g,".").replace(/→/g," wird zu ").replace(/\s+/g," ").trim();
+  const t=await useClaudeVoice(lang);
+  if(t){try{await t.speak(text,{language:lang==="en"?"en":"de",rate:Math.max(.7,Math.min(1.5,S.settings.rate||0.9))});return}catch(e){if(e&&(e.code==="not_granted"))tts=null;if(e&&(e.code==="viewer_stopped"||e.code==="busy"))return}}
   if(!browserSpeak(text,lang))toast("Vorlesen klappt auf diesem Gerät leider nicht.");
 }
 const spokenQ=q=>q.replace(/___/g," Lücke ").replace(/_/g," Lücke ").replace(/·/g," mal ").replace(/−/g," minus ").replace(/:\s(?=\d)/g," geteilt durch ").replace(/\n/g," ");
+function voiceOptionsHtml(){const cur=S.settings.voiceDe||"auto";const vs=voicesFor("de").slice().sort((a,b)=>voiceScore(b)-voiceScore(a));
+  const best=bestVoice("de");let o=`<option value="auto"${cur==="auto"?" selected":""}>Automatisch (beste Stimme${best?": "+esc(best.name):""})</option>`;
+  if(tts)o+=`<option value="claude"${cur==="claude"?" selected":""}>Claude-Stimme</option>`;
+  vs.forEach(v=>{o+=`<option value="${esc(v.voiceURI)}"${cur===v.voiceURI?" selected":""}>${esc(v.name)}${voiceScore(v)>=5?" ★":""}</option>`});return o}
 
 /* ================= Erklären lassen (Claude) ================= */
 let sampleNs=undefined;
@@ -490,7 +512,13 @@ function renderParents(){
    <label class="set">Name <input type="text" id="set-name" value="${nm()}" maxlength="24"></label>
    <label class="set">Tagesziel <select id="set-goal">${[1,2,3,4].map(n=>`<option value="${n}"${n===S.settings.goal?" selected":""}>${n} Runde${n>1?"n":""} (ca. ${n*5} Min.)</option>`).join("")}</select></label>
    <label class="set">Aufgaben automatisch vorlesen <input type="checkbox" id="set-auto"${S.settings.autoRead?" checked":""} style="width:24px;height:24px"></label>
-   <label class="set">Sprechtempo <select id="set-rate">${[[0.8,"langsam"],[0.95,"normal"],[1.15,"schnell"]].map(([v,l])=>`<option value="${v}"${Math.abs(v-S.settings.rate)<.01?" selected":""}>${l}</option>`).join("")}</select></label>
+   <label class="set">Sprechtempo <select id="set-rate">${[[0.75,"langsam"],[0.9,"normal"],[1.05,"schnell"]].map(([v,l])=>`<option value="${v}"${Math.abs(v-S.settings.rate)<.11?" selected":""}>${l}</option>`).join("")}</select></label>
+   <label class="set">Deutsche Stimme <select id="set-voice" style="max-width:100%">${voiceOptionsHtml()}</select></label>
+   <div class="row"><button class="btn" data-act="voice-test">${SPK.replace('aria-hidden="true"','aria-hidden="true" style="width:18px;height:18px;vertical-align:-3px"')} Hörprobe</button><span class="muted" style="font-size:.85rem">★ = besonders natürlich klingende Stimme</span></div>
+   <details><summary style="cursor:pointer;font-weight:700">Klingt die Stimme mechanisch? So holen Sie eine bessere aufs Gerät</summary><div class="muted" style="font-size:.9rem;display:flex;flex-direction:column;gap:6px;margin-top:8px">
+    <p><b>iPad/iPhone:</b> Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch → z. B. „Anna (Premium)“ oder „Helena (Erweitert)“ laden. Danach diese Seite neu öffnen und die Stimme hier auswählen.</p>
+    <p><b>Android:</b> Einstellungen → System → Sprachen → Sprachausgabe (Text-in-Sprache) → „Google Sprachausgabe“ wählen → Zahnrad → Sprachdaten installieren → Deutsch.</p>
+    <p><b>Windows-PC:</b> Die Seite im Browser Microsoft Edge öffnen. Dort gibt es sehr natürliche Stimmen wie „Katja Online (Natural)“. In Chrome ist „Google Deutsch“ die beste Wahl.</p></div></details>
    <p class="muted" style="font-size:.88rem">Speicherort: ${dbState==="cloud"?"Fortschritt wird online gespeichert.":"Der Fortschritt wird in diesem Browser auf diesem Gerät gespeichert. Bitte immer dasselbe Gerät und denselben Browser nutzen und keine Browserdaten löschen."}</p>
    ${confirmReset?`<div class="confirm"><b>Wirklich alles zurücksetzen?</b> Sterne, Sticker, Statistik und Wiederholungskiste werden gelöscht.<div class="row"><button class="btn" data-act="reset-no">Abbrechen</button><button class="btn" style="background:var(--bad);color:#fff" data-act="reset-yes">Ja, zurücksetzen</button></div></div>`:`<div><button class="link" data-act="reset">Fortschritt zurücksetzen …</button></div>`}
   </div>
@@ -499,6 +527,8 @@ function renderParents(){
   document.getElementById("set-goal").addEventListener("change",e=>{S.settings.goal=+e.target.value;save();toast("Gespeichert")});
   document.getElementById("set-auto").addEventListener("change",e=>{S.settings.autoRead=e.target.checked;save();toast("Gespeichert")});
   document.getElementById("set-rate").addEventListener("change",e=>{S.settings.rate=+e.target.value;save();speak("So schnell lese ich jetzt vor.")});
+  document.getElementById("set-voice").addEventListener("change",e=>{S.settings.voiceDe=e.target.value;save();speak(`Hallo ${S.name}! So klinge ich jetzt.`)});
+  getTts().then(t=>{if(t&&view.name==="parents"&&!document.querySelector('#set-voice option[value="claude"]'))renderParents()});
 }
 
 /* ================= Pausenspiele ================= */
@@ -596,6 +626,7 @@ app.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)re
       const g=m.again;if(g.k==="quiz"){const t=TOPICS[g.id];startQuiz(buildRound(t),m)}else if(g.k==="mix")startQuiz(buildMix(g.id),m);else startQuiz(buildReview(),m);break}
     case "readres":speak(view.speakText);break;
     case "hello":{const m=document.getElementById("hello-msg");speak(`${greet()}, ${S.name}! ${m?m.textContent:""}`);b.classList.remove("wiggle");void b.offsetWidth;b.classList.add("wiggle");break}
+    case "voice-test":speak(`Hallo ${S.name}! So klinge ich, wenn ich dir die Aufgaben vorlese. Es war einmal ein kleines Mädchen, das sehr gern lernte.`);break;
     case "game":startGame(id);break;
     case "gamelocked":{const g=GAMES.find(x=>x.id===id);toast(`Noch ${g.need-S.stars} Sterne, dann ist ${g.n} frei!`);break}
     case "pausepick":go({name:"home"});setTimeout(()=>{const el=document.querySelector(".games");el&&el.scrollIntoView({behavior:"smooth",block:"center"})},50);break;
