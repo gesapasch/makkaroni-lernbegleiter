@@ -170,7 +170,25 @@ select,input[type=text]{font:inherit;padding:8px 10px;border-radius:10px;border:
 .pindots i.on{background:var(--ink)}
 .keypad{display:grid;grid-template-columns:repeat(3,72px);gap:10px;justify-content:center}
 .key{height:64px;border-radius:16px;border:1.5px solid var(--line);background:var(--surface-2);font-family:var(--font-display);font-size:1.5rem;font-weight:600}
+/* wohl */
+.wohl-entry{display:flex;gap:14px;align-items:center;border-radius:var(--r);padding:14px 16px;background:var(--surface);border:2px solid var(--violet);text-align:left;width:100%}
+.wohl-entry .t{font-family:var(--font-display);font-weight:600;font-size:1.1rem}.wohl-entry .s{font-size:.88rem;color:var(--muted)}
+.wohl-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.moods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.mood{display:flex;flex-direction:column;align-items:center;gap:4px;border:2px solid var(--line);background:var(--surface);border-radius:16px;padding:10px 4px;font-weight:700;font-size:.85rem}
+.mood .e{font-size:2.2rem;line-height:1}.mood.sel{border-color:var(--violet);background:var(--surface-2)}
+.fb.soft{background:var(--surface-2)}
+.chip-btn{border:1.5px solid var(--line);background:var(--surface-2);border-radius:999px;padding:6px 12px;font-weight:700;font-size:.88rem}
+.str-form{display:flex;gap:8px;flex-wrap:wrap}.str-form input{flex:1;min-width:0;font-size:1.05rem}
+.strs{display:flex;flex-direction:column;gap:8px}
+.str{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;background:var(--pasta-soft);border-radius:14px;padding:10px 14px;font-weight:700;overflow-wrap:anywhere}
+.cloud-stage{min-height:90px;position:relative;overflow:hidden}
+.cloud{background:var(--surface-2);border-radius:40px;padding:14px 20px;text-align:center;font-weight:700;transition:transform 2.4s ease-in,opacity 2.4s ease-in}
+.cloud.fly{transform:translateY(-140px) scale(.5);opacity:0}
+.tips{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.tips>div{background:var(--surface-2);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
 @media (max-width:560px){
+  .moods{grid-template-columns:repeat(3,minmax(0,1fr))}
   .subjects,.opts{grid-template-columns:1fr}
   .hero{grid-template-columns:1fr;justify-items:center;text-align:left}
   .bubble::before{display:none}
@@ -397,6 +415,7 @@ function renderHome(){
   <h2>Was möchtest du üben?</h2>
   <div class="subjects">${SUBJECTS.map(s=>`<button class="subj" data-act="subject" data-id="${s.id}"><span class="badge" style="background:${s.color}">${s.badge}</span><span><span class="t">${s.name}</span><br><span class="s">${s.topics.length} Themen · ${S.subj[s.id]||0} Runden geübt</span></span></button>`).join("")}</div>
   <button class="review" data-act="review" ${boxN?"":"disabled"}><span class="badge">${boxN}</span><span><span class="t" style="font-family:var(--font-display);font-weight:600;font-size:1.1rem">Wiederholungskiste</span><br><span class="muted" style="font-size:.88rem">${boxN?"Hier landen Aufgaben, die noch nicht ganz sitzen. Dreimal richtig, dann fliegen sie raus!":"Noch leer. Aufgaben, die noch nicht sitzen, kommen hier rein."}</span></span></button>
+  ${wohlHome()}
   ${gamesHtml()}
   <div class="row"><button class="btn" data-act="stickers">🎖️ Meine Sticker (${earned().length}/${STICKERS.length})</button><span class="spacer"></span><button class="link" data-act="parents">Für Eltern</button></div>`;
 }
@@ -519,6 +538,7 @@ function renderParents(){
    <label class="set">Name <input type="text" id="set-name" value="${nm()}" maxlength="24"></label>
    <label class="set">Tagesziel <select id="set-goal">${[1,2,3,4].map(n=>`<option value="${n}"${n===S.settings.goal?" selected":""}>${n} Runde${n>1?"n":""} (ca. ${n*5} Min.)</option>`).join("")}</select></label>
    <label class="set">Aufgaben automatisch vorlesen <input type="checkbox" id="set-auto"${S.settings.autoRead?" checked":""} style="width:24px;height:24px"></label>
+   <label class="set">Wohlfühl-Ecke anzeigen <input type="checkbox" id="set-wohl"${S.settings.wohl!==false?" checked":""} style="width:24px;height:24px"></label>
    <label class="set">Sprechtempo <select id="set-rate">${[[0.75,"langsam"],[0.9,"normal"],[1.05,"schnell"]].map(([v,l])=>`<option value="${v}"${Math.abs(v-S.settings.rate)<.11?" selected":""}>${l}</option>`).join("")}</select></label>
    <label class="set">Deutsche Stimme <select id="set-voice" style="max-width:100%">${voiceOptionsHtml()}</select></label>
    <div class="row"><button class="btn" data-act="voice-test">${SPK.replace('aria-hidden="true"','aria-hidden="true" style="width:18px;height:18px;vertical-align:-3px"')} Hörprobe</button><span class="muted" style="font-size:.85rem">★ = besonders natürlich klingende Stimme</span></div>
@@ -535,6 +555,7 @@ function renderParents(){
   document.getElementById("set-goal").addEventListener("change",e=>{S.settings.goal=+e.target.value;save();toast("Gespeichert")});
   document.getElementById("set-auto").addEventListener("change",e=>{S.settings.autoRead=e.target.checked;save();toast("Gespeichert")});
   document.getElementById("set-rate").addEventListener("change",e=>{S.settings.rate=+e.target.value;save();speak("So schnell lese ich jetzt vor.")});
+  document.getElementById("set-wohl").addEventListener("change",e=>{S.settings.wohl=e.target.checked;save();toast("Gespeichert")});
   document.getElementById("set-voice").addEventListener("change",e=>{S.settings.voiceDe=e.target.value;save();speak(`Hallo ${S.name}! So klinge ich jetzt.`)});
   getTts().then(t=>{if(t&&view.name==="parents"&&!document.querySelector('#set-voice option[value="claude"]'))renderParents()});
 }
@@ -638,6 +659,65 @@ async function pinKey(k){const v=view;if(v.entry.length>=4)return;v.entry+=k;v.m
 function pinDel(){view.entry=view.entry.slice(0,-1);renderPin()}
 function pinForgot(){go({name:"pin",mode:"reset",a:rnd(13,49),b:rnd(12,29),msg:""})}
 
+/* ================= Wohlfühl-Ecke (freiwillig) ================= */
+const MOODS=[
+ {e:"☀️",l:"Super",t:["Wie schön! Genieß dieses Sonnengefühl, {n}. Du darfst stolz darauf sein.","Juhu! Mit so guter Laune macht alles mehr Spaß."]},
+ {e:"🌤️",l:"Gut",t:["Das freut mich! Ein guter Tag ist ein schöner Tag.","Schön, dass es dir gut geht, {n}. Ich bin gern mit dir hier."]},
+ {e:"☁️",l:"Geht so",t:["Manche Tage sind einfach grau. Das ist völlig in Ordnung. Wir machen es heute ganz in Ruhe.","Geht so ist auch okay. Vielleicht hilft eine kleine Pause oder ein Blick auf deine Stärken."]},
+ {e:"🌧️",l:"Traurig",t:["Es ist okay, traurig zu sein, {n}. Gefühle dürfen da sein. Magst du Mama oder jemandem, dem du vertraust, davon erzählen? Reden hilft oft mehr, als man denkt."]},
+ {e:"⛈️",l:"Richtig doof",t:["Das klingt nach einem schweren Tag. Das tut mir leid, {n}. Du musst damit nicht allein bleiben. Erzähl es Mama oder einer Person, der du vertraust. Lernen kann heute auch warten."]}
+];
+const MUT=["Ich habe geübt. Ich kann mehr, als ich denke.","Aufregung ist Energie. Mein Körper macht sich bereit.","Ein Fehler ist kein Weltuntergang.","Ich mache eine Aufgabe nach der anderen.","Eine Note sagt nichts darüber, wie wertvoll ich bin.","Ich darf mir Zeit lassen und tief atmen.","Ich werde geliebt, egal welche Note ich schreibe.","Ich habe schon viele schwierige Sachen geschafft.","Ich gebe mein Bestes, und das reicht.","Mutig sein heißt: Es trotzdem versuchen, auch wenn man Angst hat."];
+const STR_KEY="makkaroni-staerken";
+function loadStr(){try{return JSON.parse(localStorage.getItem(STR_KEY)||"[]")}catch(e){return []}}
+function saveStr(a){try{localStorage.setItem(STR_KEY,JSON.stringify(a))}catch(e){toast("Speichern klappt in diesem Browser leider nicht.")}}
+function wohlHome(){return S.settings.wohl===false?"":`<button class="wohl-entry" data-act="wohl"><span class="badge" style="background:var(--violet)">💛</span><span><span class="t">Wohlfühl-Ecke</span><br><span class="s">Wie geht's dir? Deine Stärken. Mut vor Tests. Ganz freiwillig.</span></span></button>`}
+function wohlShell(title,inner,back="wohl"){return `<div class="top"><button class="btn ghost" data-act="${back}">← Zurück</button></div><div class="card pop wohl-card"><h1>${title}</h1>${inner}</div>`}
+function renderWohl(){const v=view;
+  if(!v.sub){app.innerHTML=`<div class="top"><button class="btn ghost" data-act="home">← Zurück</button></div>
+   <div class="hero">${mascot()}<div class="bubble"><h1>Wohlfühl-Ecke</h1><p>Hier gibt es keine Aufgaben und keine Noten. Nur Zeit für dich, ${nm()}.</p></div></div>
+   <div class="wohl-tiles">
+    <button class="game" data-act="wohl-sub" data-id="mood"><span class="e">🌤️</span><span class="n">Wie geht's dir heute?</span><span class="s">Such dir ein Wetter aus</span></button>
+    <button class="game" data-act="wohl-sub" data-id="str"><span class="e">💪</span><span class="n">Meine Stärken</span><span class="s">Sammle, was du kannst</span></button>
+    <button class="game" data-act="wohl-sub" data-id="mut"><span class="e">🦁</span><span class="n">Mut vor Tests</span><span class="s">Wenn du aufgeregt bist</span></button>
+   </div>`;return}
+  if(v.sub==="mood"){const m=v.mood!=null?MOODS[v.mood]:null;
+    app.innerHTML=wohlShell("Wie geht's dir heute?",`<p>Wenn deine Laune ein Wetter wäre, welches wäre es?</p>
+     <div class="moods">${MOODS.map((x,i)=>`<button class="mood${v.mood===i?" sel":""}" data-act="mood" data-i="${i}"><span class="e">${x.e}</span><span>${x.l}</span></button>`).join("")}</div>
+     ${m?`<div class="fb ${v.mood>=3?"soft":"ok"} pop"><div class="big">${esc(v.text)}</div>
+       ${v.mood>=3?`<p class="muted" style="font-size:.92rem">Manchmal ist es leichter, mit jemandem außerhalb der Familie zu reden. Die <b>Nummer gegen Kummer</b> für Kinder ist kostenlos, und du musst deinen Namen nicht sagen: <b style="user-select:all">116 111</b></p>`:""}
+       <div class="row"><button class="speak" data-act="mood-say">${SPK} Vorlesen</button>${v.mood>=2?`<button class="btn" data-act="game" data-id="atem">🎈 Atem-Ballon</button><button class="btn" data-act="wohl-sub" data-id="str">💪 Meine Stärken</button>`:`<button class="btn primary" data-act="home">Los geht's mit Lernen</button>`}</div></div>`:""}`);return}
+  if(v.sub==="str"){const list=loadStr();
+    app.innerHTML=wohlShell("Meine Stärken",`<p>Schreib auf, was du gut kannst oder was dir gelungen ist. Auch kleine Sachen zählen! Das bleibt nur auf diesem Gerät.</p>
+     <div class="row" style="gap:8px">${["Ich kann gut …","Heute ist mir gelungen, …","Ich war mutig, als …","Jemand hat sich gefreut, weil ich …"].map(s=>`<button class="chip-btn" data-act="str-start" data-t="${esc(s)}">${esc(s)}</button>`).join("")}</div>
+     <form id="str-form" class="str-form"><input type="text" id="str-in" maxlength="140" placeholder="Zum Beispiel: Ich kann gut malen." autocomplete="off"><button class="btn primary" type="submit">Speichern</button></form>
+     ${list.length?`<div class="row"><button class="btn" data-act="str-random">🫙 Mutmach-Glas: Zieh eine Stärke</button></div><div id="str-pick"></div>
+      <div class="strs">${list.slice().reverse().map((x,ri)=>{const i=list.length-1-ri;return `<div class="str"><span>${esc(x.t)}</span><span class="muted" style="font-size:.8rem">${esc(x.d.split("-").reverse().join("."))}</span><button class="link" style="font-size:.8rem" data-act="str-del" data-i="${i}" aria-label="Löschen">entfernen</button></div>`}).join("")}</div>`:`<p class="muted">Noch keine Stärken gesammelt. Fang mit einer an, die dir sofort einfällt!</p>`}`);
+    document.getElementById("str-form").addEventListener("submit",e=>{e.preventDefault();const inp=document.getElementById("str-in");const t=inp.value.trim().replace(/\s*…\s*$/,"");if(t.length<4)return toast("Schreib noch ein bisschen weiter.");
+      const a=loadStr();a.push({t,d:dayKey()});saveStr(a);const p=fill(pick(["Super, {n}! Das ist eine echte Stärke.","Toll! Dein Stärken-Glas wird immer voller.","Darauf kannst du stolz sein!"]));toast(p);speak(p);renderWohl()});
+    if(v.prefill){const inp=document.getElementById("str-in");inp.value=v.prefill;inp.focus();v.prefill=null}
+    return}
+  if(v.sub==="mut"){const i=v.mut??rnd(0,MUT.length-1);v.mut=i;
+    app.innerHTML=wohlShell("Mut vor Tests",`<p>Vor einer Arbeit aufgeregt zu sein ist ganz normal. Sogar Erwachsene kennen das. Hier findest du Hilfe dagegen.</p>
+     <div class="move-card"><div style="font-size:2.5rem">🦁</div><div class="qtext">${esc(MUT[i])}</div><div class="row"><button class="speak" data-act="mut-say">${SPK} Vorlesen</button><button class="btn" data-act="mut-next">Noch ein Mutmach-Satz</button></div></div>
+     <h2>Sorgen-Wolke</h2><p>Schreib deine Sorge in die Wolke und lass sie davonfliegen. Sie wird nirgends gespeichert.</p>
+     <form id="cloud-form" class="str-form"><input type="text" id="cloud-in" maxlength="120" placeholder="Ich habe Angst, dass …" autocomplete="off"><button class="btn" type="submit">☁️ Wegfliegen lassen</button></form><div id="cloud-stage" class="cloud-stage"></div>
+     <h2>Tipps für die Klassenarbeit</h2>
+     <div class="tips">
+      <div><h3>Am Abend vorher</h3><p>Pack deine Sachen schon ein. Lern nichts Neues mehr, nur kurz wiederholen. Geh früh schlafen, dein Gehirn sortiert nachts alles.</p></div>
+      <div><h3>Am Morgen</h3><p>Frühstücke etwas und trink Wasser. Sag dir einen Mutmach-Satz.</p></div>
+      <div><h3>Während der Arbeit</h3><p>Lies erst alle Aufgaben durch. Fang mit der leichtesten an. Wenn du hängst: Aufgabe überspringen und später zurückkommen.</p></div>
+      <div><h3>Wenn die Angst kommt</h3><p>Drück die Füße fest auf den Boden. Atme langsam ein, zähl bis 4, und atme noch langsamer aus. Dreimal. Das beruhigt dein Herz.</p></div>
+      <div><h3>Danach</h3><p>Egal wie es gelaufen ist: Du hast es geschafft! Gönn dir etwas Schönes.</p></div>
+     </div>
+     <div class="row"><button class="btn primary" data-act="game" data-id="atem">🎈 Zum Atem-Ballon</button><button class="speak" data-act="tips-say">${SPK} Tipps vorlesen</button></div>`);
+    document.getElementById("cloud-form").addEventListener("submit",e=>{e.preventDefault();const inp=document.getElementById("cloud-in");const t=inp.value.trim();if(!t)return;inp.value="";
+      const st=document.getElementById("cloud-stage");const c=document.createElement("div");c.className="cloud";c.textContent=t;st.innerHTML="";st.appendChild(c);
+      requestAnimationFrame(()=>requestAnimationFrame(()=>c.classList.add("fly")));const p="Tschüss, Sorge! Du bist stärker als sie.";gameTimers.push(setTimeout(()=>{st.innerHTML=`<p class="big" style="font-family:var(--font-display);font-size:1.2rem;text-align:center">${esc(p)}</p>`},2600));speak(p)});
+    return}
+}
+function moodPick(i){view.mood=i;view.text=fill(pick(MOODS[i].t));renderWohl();speak(view.text)}
+
 /* ================= Router ================= */
 function render(){
   if(view.name==="home")renderHome();
@@ -645,6 +725,7 @@ function render(){
   else if(view.name==="stickers")renderStickers();
   else if(view.name==="parents")renderParents();
   else if(view.name==="pin")renderPin();
+  else if(view.name==="wohl")renderWohl();
 }
 function go(v){stopGame();view=v;render();window.scrollTo({top:0})}
 app.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act,id=b.dataset.id;
@@ -672,6 +753,16 @@ app.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)re
     case "readres":speak(view.speakText);break;
     case "hello":{const m=document.getElementById("hello-msg");speak(`${greet()}, ${S.name}! ${m?m.textContent:""}`);b.classList.remove("wiggle");void b.offsetWidth;b.classList.add("wiggle");break}
     case "voice-test":speak(`Hallo ${S.name}! So klinge ich, wenn ich dir die Aufgaben vorlese. Es war einmal ein kleines Mädchen, das sehr gern lernte.`);break;
+    case "wohl":go({name:"wohl"});break;
+    case "wohl-sub":stopGame();view={name:"wohl",sub:id};renderWohl();window.scrollTo({top:0});break;
+    case "mood":moodPick(+b.dataset.i);break;
+    case "mood-say":view.text&&speak(view.text);break;
+    case "str-start":view.prefill=b.dataset.t.replace(" …"," ").replace("…","");renderWohl();break;
+    case "str-random":{const a=loadStr();if(!a.length)break;const x=pick(a);const el=document.getElementById("str-pick");const t="Weißt du noch? "+x.t;if(el)el.innerHTML=`<div class="fb ok pop"><div class="big">${esc(t)}</div></div>`;speak(t);break}
+    case "str-del":{const a=loadStr();a.splice(+b.dataset.i,1);saveStr(a);renderWohl();toast("Entfernt");break}
+    case "mut-say":speak(MUT[view.mut]);break;
+    case "mut-next":{let i;do{i=rnd(0,MUT.length-1)}while(i===view.mut);view.mut=i;renderWohl();speak(MUT[i]);break}
+    case "tips-say":speak([...document.querySelectorAll(".tips>div")].map(d=>d.textContent.replace(/^(.*?)([A-ZÄÖÜ][a-zäöü]+ )/,"$1. $2")).join(" "));break;
     case "game":startGame(id);break;
     case "gamelocked":{const g=GAMES.find(x=>x.id===id);toast(`Noch ${g.need-S.stars} Sterne, dann ist ${g.n} frei!`);break}
     case "pausepick":go({name:"home"});setTimeout(()=>{const el=document.querySelector(".games");el&&el.scrollIntoView({behavior:"smooth",block:"center"})},50);break;
