@@ -152,7 +152,8 @@ select,input[type=text]{font:inherit;padding:8px 10px;border-radius:10px;border:
 /* pause games */
 .games{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:-6px}
 .game{background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r);padding:14px;text-align:center;display:flex;flex-direction:column;gap:4px;align-items:center;min-height:120px}
-.game .e{font-size:2.2rem;line-height:1}.game .n{font-family:var(--font-display);font-weight:600}.game .s{font-size:.82rem;color:var(--muted)}
+.game .e{font-size:2.2rem;line-height:1}
+.game .e-svg svg{width:64px;height:54px;display:block}.mut-tiger svg{width:120px;height:100px;display:block}.game .n{font-family:var(--font-display);font-weight:600}.game .s{font-size:.82rem;color:var(--muted)}
 .game.locked{opacity:.6;border-style:dashed}
 .breath-stage{height:240px;display:grid;place-items:center}
 .balloon{width:90px;height:90px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7 0 18%,transparent 19%),var(--pasta);transition:transform 4s ease-in-out;transform:scale(1)}
@@ -695,7 +696,7 @@ function renderWohl(){const v=view;
    <div class="wohl-tiles">
     <button class="game" data-act="wohl-sub" data-id="mood"><span class="e">🌤️</span><span class="n">Wie geht's dir heute?</span><span class="s">Such dir ein Wetter aus</span></button>
     <button class="game" data-act="wohl-sub" data-id="str"><span class="e">💪</span><span class="n">Meine Stärken</span><span class="s">Sammle, was du kannst</span></button>
-    <button class="game" data-act="wohl-sub" data-id="mut"><span class="e">🦁</span><span class="n">Mut vor Tests</span><span class="s">Wenn du aufgeregt bist</span></button>
+    <button class="game" data-act="wohl-sub" data-id="mut"><span class="e e-svg">${tiger()}</span><span class="n">Mut vor Tests</span><span class="s">Wenn du aufgeregt bist</span></button>
    </div>`;return}
   if(v.sub==="mood"){const m=v.mood!=null?MOODS[v.mood]:null;
     app.innerHTML=wohlShell("Wie geht's dir heute?",`<p>Wenn deine Laune ein Wetter wäre, welches wäre es?</p>
@@ -715,7 +716,7 @@ function renderWohl(){const v=view;
     return}
   if(v.sub==="mut"){const i=v.mut??rnd(0,MUT.length-1);v.mut=i;
     app.innerHTML=wohlShell("Mut vor Tests",`<p>Vor einer Arbeit aufgeregt zu sein ist ganz normal. Sogar Erwachsene kennen das. Hier findest du Hilfe dagegen.</p>
-     <div class="move-card"><div style="font-size:2.5rem">🦁</div><div class="qtext">${esc(MUT[i])}</div><div class="row"><button class="speak" data-act="mut-say">${SPK} Vorlesen</button><button class="btn" data-act="mut-next">Noch ein Mutmach-Satz</button></div></div>
+     <div class="move-card"><div class="mut-tiger">${tiger()}</div><div class="muted" style="font-weight:800">Tiko, der Mut-Tiger, sagt:</div><div class="qtext">${esc(MUT[i])}</div><div class="row"><button class="speak" data-act="mut-say">${SPK} Vorlesen</button><button class="btn" data-act="mut-next">Noch ein Mutmach-Satz</button></div></div>
      <h2>Sorgen-Wolke</h2><p>Schreib deine Sorge in die Wolke und lass sie davonfliegen. Sie wird nirgends gespeichert.</p>
      <form id="cloud-form" class="str-form"><input type="text" id="cloud-in" maxlength="120" placeholder="Ich habe Angst, dass …" autocomplete="off"><button class="btn" type="submit">☁️ Wegfliegen lassen</button></form><div id="cloud-stage" class="cloud-stage"></div>
      <h2>Tipps für die Klassenarbeit</h2>
@@ -758,6 +759,12 @@ function mascot(){const F="#FFE29A",O="#F0BC5A",H="#F7CC6E";
   <path d="M26 62 A44 44 0 0 1 66 22" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".55"/>
   <ellipse cx="22" cy="84" rx="14" ry="9" fill="${H}"/><ellipse cx="22" cy="84" rx="8" ry="4.5" fill="${O}"/><ellipse cx="93" cy="20" rx="9" ry="14" fill="${H}"/><ellipse cx="93" cy="20" rx="4.5" ry="8" fill="${O}"/>
   ${nFace(54,47,1.15)}</g>${spark(104,60,7)}${heart(13,34,1.1)}${spark(100,78,4,"#FFD36E")}`)}
+function tiger(){const F="#FFD2A6",O="#F0A25E",S="#E58B45",W="#FFF5EA";
+  const ear=x=>`<circle cx="${x}" cy="26" r="13" fill="${F}" stroke="${O}" stroke-width="3"/><circle cx="${x}" cy="27" r="6.5" fill="#FFB3C7"/>`;
+  const stripe=(d)=>`<path d="${d}" stroke="${S}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  return svgW(`${ear(34)}${ear(86)}<ellipse cx="60" cy="56" rx="38" ry="34" fill="${F}" stroke="${O}" stroke-width="3"/>
+  ${stripe("M60 23 L60 32")}${stripe("M50 25 L53 33")}${stripe("M70 25 L67 33")}${stripe("M23 52 L32 54")}${stripe("M24 63 L32 62")}${stripe("M97 52 L88 54")}${stripe("M96 63 L88 62")}
+  <ellipse cx="60" cy="70" rx="17" ry="12" fill="${W}"/>${gloss(42,36,9,4)}${nFace(60,56,1)}<path d="M57 63.5 h6 l-3 3 z" fill="#F27C9B"/>${spark(108,18,6,"#FFD36E")}${heart(12,80,1.1)}`)}
 const PAL={pink:["#FFC9DB","#F29BB9"],mint:["#C2F0D3","#7FCFA0"],peach:["#FFD2B8","#F2A27E"],butter:["#FFE8A8","#EBC066"],lav:["#DFD0FF","#A98DEB"],apricot:["#FFD9AD","#F0AE62"],cream:["#FFEBB8","#F0C86E"],lemon:["#FFF1A6","#E9C84C"],sky:["#C9E7FF","#84BDEB"],nougat:["#F8E7C9","#D9B77E"],rose:["#FFD5CE","#EE9C8E"]};
 const FRIEND_ART={
  makkaroni:()=>mascot(),
