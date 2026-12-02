@@ -116,7 +116,8 @@ window.SUBJECTS=[
     ["Wa_er","ss",["ß","s"],"Kurzes a → ss: Wasser."],
     ["Fu_ball","ß",["ss","s"],"Langes u → ß: Fußball."],
     ["Schlo_","ss",["ß","s"],"Kurzes o → ss: Schloss."],
-    ["Nach einem kurzen Vokal schreibt man meistens …","ss",["ß","s"],"Kurzer Vokal → ss (Fluss, Kuss). Langer Vokal oder ei/au → ß (Fuß, heiß)."]]},
+    ["Nach einem kurzen Vokal schreibt man meistens …","ss",["ß","s"],"Kurzer Vokal → ss (Fluss, Kuss). Langer Vokal oder ei/au → ß (Fuß, heiß)."],
+    ["Wie schreibt man das Wort richtig?","nämlich",["nähmlich","nämmlich","nemlich"],"nämlich kommt von „Name“ und hat kein h."]]},
   {id:"d-zeichen",name:"Satzzeichen",desc:"Punkt, Komma, wörtliche Rede",qs:[
     ["Welches Zeichen steht am Ende einer Frage?","?",["!",".",":"],"Fragesätze enden mit einem Fragezeichen."],
     ["Welcher Satz ist richtig?","„Komm her!“, ruft Mama.",["„Komm her“! ruft Mama.","Komm her!, ruft Mama.","„Komm her!“ ruft Mama"],"Erst die Rede mit Satzzeichen in Anführungszeichen, dann Komma, dann der Begleitsatz."],
@@ -253,6 +254,8 @@ window.ESEL=[
  /* Deutsch */
  {s:"deutsch",o:1,x:"Nach l, n, r, das merke ja, steht nie tz und nie ck: Holz, Pilz, Bank, Werk."},
  {s:"deutsch",o:1,x:"Ist das i lang, schreibst du meistens ie: Biene, Liebe, Spiel."},
+ {t:"d-sss",m:"nämlich",x:"Wer nämlich mit h schreibt, ist dämlich!"},
+ {s:"deutsch",o:1,x:"Wer nämlich mit h schreibt, ist dämlich!"},
  {t:"d-sss",m:"das|dass",x:"Ersatzprobe: Passt „dieses“ oder „welches“, schreibst du „das“ mit einem s. Passt es nicht, schreibst du „dass“."},
  {t:"d-sss",x:"Klatsch das Wort: Kurzer Vokal, schnell gesprochen = ss (Fluss). Langer Vokal, gedehnt = ß (Fuß)."},
  {t:"d-wortarten,d-begriffe",m:"\\bNomen|Hund|Namenwort|-heit",x:"Nomen-Trick: Passt der, die oder das davor? Dann ist es ein Nomen und wird groß geschrieben."},
