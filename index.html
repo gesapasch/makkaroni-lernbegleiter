@@ -162,6 +162,7 @@ select,input[type=text]{font:inherit;padding:8px 10px;border-radius:10px;border:
 .memory{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .mcard{aspect-ratio:1;border-radius:14px;border:0;background:var(--blue);font-size:2rem;max-width:100%}
 .mcard.open{background:var(--pasta-soft)}.mcard.done{background:var(--ok-soft)}
+.kgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.kpad{aspect-ratio:6/5;border-radius:24px;border:3px solid transparent;background:var(--k);padding:6px;opacity:.75;transition:transform .12s,opacity .12s,box-shadow .12s}.kpad svg{width:100%;height:100%;display:block}.kpad.lit{opacity:1;transform:scale(1.07);border-color:#fff;box-shadow:0 0 0 4px var(--k),0 8px 22px rgba(0,0,0,.15)}
 .catch-area{position:relative;height:340px;border-radius:20px;background:var(--surface-2);overflow:hidden;display:grid;place-items:center}
 .nudel{position:absolute;width:80px;height:68px;border:0;background:none;padding:0;transition:left .15s,top .15s}
 .c-start{min-width:140px}
@@ -587,11 +588,11 @@ const GAMES=[
 let gameTimers=[];
 function stopGame(){gameTimers.forEach(t=>{clearTimeout(t);clearInterval(t)});gameTimers=[]}
 function gamesHtml(){return `<h2>Pausen-Ecke</h2><p class="muted" style="margin-top:-12px">Mit deinen Sternen schaltest du Pausenspiele frei. Die Sterne bleiben dir dabei erhalten.</p>
- <div class="games">${GAMES.map(g=>{const open=S.stars>=g.need;return `<button class="game${open?"":" locked"}" data-act="${open?"game":"gamelocked"}" data-id="${g.id}"><span class="e">${open?g.e:"🔒"}</span><span class="n">${g.n}</span><span class="s">${open?g.s:`Ab ${g.need} ⭐, noch ${g.need-S.stars} Sterne`}</span></button>`}).join("")}</div>`}
+ <div class="games">${activeGames().map(g=>{const open=S.stars>=g.need;return `<button class="game${open?"":" locked"}" data-act="${open?"game":"gamelocked"}" data-id="${g.id}"><span class="e">${open?g.e:"🔒"}</span><span class="n">${g.n}</span><span class="s">${open?g.s:`Ab ${g.need} ⭐, noch ${g.need-S.stars} Sterne`}</span></button>`}).join("")}</div>`}
 function gameShell(g,inner){return `<div class="top"><button class="btn ghost" data-act="home">← Zurück</button><span class="spacer"></span><span class="chip">⭐ <b>${S.stars}</b></span></div>
  <div class="card pop"><div class="row"><span style="font-size:2rem">${g.e}</span><h1>${g.n}</h1></div>${inner}</div>`}
-function startGame(id){stopGame();view={name:"game",id};const g=GAMES.find(x=>x.id===id);
-  if(id==="atem")renderAtem(g);else if(id==="move")renderMove(g);else if(id==="memory")renderMemory(g);else renderCatch(g);window.scrollTo({top:0})}
+function startGame(id){stopGame();view={name:"game",id};const g=activeGames().find(x=>x.id===id);if(!g)return go({name:"home"});if(S.stars<g.need)return toast(`Noch ${g.need-S.stars} Sterne, dann ist ${g.n} frei!`);
+  if(id==="konzert")renderKonzert(g);else if(id==="atem")renderAtem(g);else if(id==="move")renderMove(g);else if(id==="memory")renderMemory(g);else renderCatch(g);window.scrollTo({top:0})}
 
 /* Atem-Ballon */
 function renderAtem(g){app.innerHTML=gameShell(g,`<p>Atme ein, wenn der Ballon größer wird. Atme aus, wenn er kleiner wird. Fünfmal.</p>
@@ -622,8 +623,38 @@ function memFlip(i){const m=view.mem,c=m.cards[i];if(m.lock||c.open||c.done)retu
   if(m.first===null){m.first=i;drawMemory();return}
   m.moves++;const a=m.cards[m.first];
   if(a.e===c.e){a.done=c.done=true;a.open=c.open=false;m.first=null;m.found++;drawMemory();
-    if(m.found===6){const txt=`Alle Paare gefunden, in ${m.moves} Zügen! Dein Gedächtnis ist spitze.`;document.getElementById("mem-end").innerHTML=`<div class="fb ok pop"><div class="big">${esc(txt)}</div><div class="row"><button class="btn primary" data-act="game" data-id="memory">Nochmal</button><button class="btn" data-act="home">Weiter lernen</button></div></div>`;confetti();speak(txt)}}
+    if(m.found===6){S.games=S.games||{};S.games.memDone=(S.games.memDone||0)+1;const retire=S.games.memDone===MEM_ROUNDS;if(retire)S.games.memAt=S.stars;save();
+      const txt=`Alle Paare gefunden, in ${m.moves} Zügen! Dein Gedächtnis ist spitze.`+(retire?` Du bist jetzt Memory-Profi! Memory macht Pause, und ein neues Spiel wartet auf dich: Sammle noch ${NEW_GAME_STARS} Sterne, dann ist das Nudel-Konzert frei.`:"");document.getElementById("mem-end").innerHTML=`<div class="fb ok pop"><div class="big">${esc(txt)}</div><div class="row">${retire?"":`<button class="btn primary" data-act="game" data-id="memory">Nochmal</button>`}<button class="btn" data-act="home">Weiter lernen</button></div></div>`;confetti();speak(txt)}}
   else{m.lock=true;drawMemory();gameTimers.push(setTimeout(()=>{a.open=c.open=false;m.first=null;m.lock=false;if(view.name==="game")drawMemory()},900))}}
+
+/* Memory-Ruhestand: nach 3 geschafften Runden kommt ein neues Spiel */
+const MEM_ROUNDS=3,NEW_GAME_STARS=20;
+const KONZERT={id:"konzert",e:"🎵",n:"Nudel-Konzert",s:"Hör zu und spiel die Melodie nach"};
+function activeGames(){const gs=S.games||{};return GAMES.map(g=>g.id==="memory"&&(gs.memDone||0)>=MEM_ROUNDS?{...KONZERT,need:(gs.memAt||0)+NEW_GAME_STARS}:g)}
+
+/* Nudel-Konzert (Töne merken und nachspielen) */
+const K_PADS=[{f:"makkaroni",hz:261.6,c:"#FFE29A"},{f:"farfalle",hz:329.6,c:"#FFC9DB"},{f:"spirelli",hz:392,c:"#C2F0D3"},{f:"muschel",hz:523.3,c:"#DFD0FF"}];
+let kAudio=null;
+function kTone(i,ms=380){try{kAudio=kAudio||new (window.AudioContext||window.webkitAudioContext)();if(kAudio.state==="suspended")kAudio.resume();
+  const o=kAudio.createOscillator(),g=kAudio.createGain(),t=kAudio.currentTime;o.type="sine";o.frequency.value=K_PADS[i].hz;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.25,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+ms/1000);o.connect(g).connect(kAudio.destination);o.start(t);o.stop(t+ms/1000+.05)}catch(e){}}
+function kLight(i,ms=380){kTone(i,ms);const el=document.querySelector(`.kpad[data-i="${i}"]`);if(!el)return;el.classList.add("lit");gameTimers.push(setTimeout(()=>el.classList.remove("lit"),ms-60))}
+function renderKonzert(g){const best=(S.games&&S.games.konzertBest)||0;view.k={seq:[],pos:0,busy:true,on:false};
+  app.innerHTML=gameShell(g,`<p>Die Nudel-Freunde singen dir eine Melodie vor. Hör gut zu, schau genau hin und spiel sie dann nach. Jede Runde kommt ein Ton dazu! ${best?`Dein Rekord: <b>${best}</b> Töne`:""}</p>
+ <div class="row"><span class="chip">🎵 Runde <b id="k-len">0</b></span><span class="chip" id="k-st">Bereit?</span></div>
+ <div class="kgrid">${K_PADS.map((p,i)=>`<button class="kpad" data-act="kpad" data-i="${i}" style="--k:${p.c}" aria-label="Ton ${i+1}">${FRIEND_ART[p.f]()}</button>`).join("")}</div>
+ <div class="row" style="justify-content:center"><button class="btn primary" data-act="k-start" id="k-btn">Los geht's</button></div><div id="k-end"></div>`)}
+function kStatus(t){const el=document.getElementById("k-st");if(el)el.textContent=t}
+function kStart(){stopGame();const k=view.k;k.seq=[];k.on=true;document.getElementById("k-btn").hidden=true;document.getElementById("k-end").innerHTML="";kNext()}
+function kNext(){const k=view.k;k.seq.push(Math.floor(Math.random()*4));k.pos=0;k.busy=true;document.getElementById("k-len").textContent=k.seq.length;kStatus("Zuhören …");
+  const gap=Math.max(420,700-k.seq.length*25);k.seq.forEach((n,j)=>gameTimers.push(setTimeout(()=>{if(view.name==="game")kLight(n,gap-80)},600+j*gap)));
+  gameTimers.push(setTimeout(()=>{k.busy=false;kStatus("Du bist dran!")},600+k.seq.length*gap))}
+function kPress(i){const k=view.k;if(!k||!k.on||k.busy)return;kLight(i,300);
+  if(i!==k.seq[k.pos])return kEnd();k.pos++;
+  if(k.pos===k.seq.length){k.busy=true;kStatus("Richtig! 🎉");gameTimers.push(setTimeout(kNext,900))}}
+function kEnd(){const k=view.k;k.on=false;stopGame();const sc=k.seq.length-1;S.games=S.games||{};const rec=sc>(S.games.konzertBest||0);if(rec){S.games.konzertBest=sc;save()}
+  const txt=sc<=0?"Ups, das war ein anderer Ton. Probier's gleich nochmal!":rec?`Neuer Rekord: ${sc} Töne gemerkt!`:`Super, ${sc} Töne hast du dir gemerkt!`;
+  kStatus("Fertig");document.getElementById("k-end").innerHTML=`<div class="fb ok pop"><div class="big">${esc(txt)}</div><div class="row"><button class="btn primary" data-act="k-start">Nochmal</button><button class="btn" data-act="home">Weiter lernen</button></div></div>`;if(rec&&sc>0)confetti();speak(txt)}
 
 /* Nudel-Fang */
 function renderCatch(g){const best=(S.games&&S.games.catchBest)||0;app.innerHTML=gameShell(g,`<p>Tippe so oft wie möglich auf die Makkaroni. Du hast 20 Sekunden! ${best?`Dein Rekord: <b>${best}</b>`:""}</p>
@@ -892,13 +923,15 @@ app.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)re
     case "d-slow":diktatSay(true);break;
     case "d-next":diktatNext();break;
     case "game":startGame(id);break;
-    case "gamelocked":{const g=GAMES.find(x=>x.id===id);toast(`Noch ${g.need-S.stars} Sterne, dann ist ${g.n} frei!`);break}
+    case "gamelocked":{const g=activeGames().find(x=>x.id===id);toast(`Noch ${g.need-S.stars} Sterne, dann ist ${g.n} frei!`);break}
     case "pausepick":go({name:"home"});setTimeout(()=>{const el=document.querySelector(".games");el&&el.scrollIntoView({behavior:"smooth",block:"center"})},50);break;
     case "atem-start":atemStart();break;
     case "move-roll":moveRoll();break;
     case "move-done":moveDone();break;
     case "move-say":view.move&&speak(view.move[1]);break;
     case "mem":memFlip(+b.dataset.i);break;
+    case "kpad":kPress(+b.dataset.i);break;
+    case "k-start":kStart();break;
     case "catch-start":catchStart();break;
     case "catch-hit":catchHit();break;
     case "stickers":go({name:"stickers"});break;
