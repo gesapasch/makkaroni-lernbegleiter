@@ -163,6 +163,15 @@ select,input[type=text]{font:inherit;padding:8px 10px;border-radius:10px;border:
 .mcard{aspect-ratio:1;border-radius:14px;border:0;background:var(--blue);font-size:2rem;max-width:100%}
 .mcard.open{background:var(--pasta-soft)}.mcard.done{background:var(--ok-soft)}
 .kgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.kpad{aspect-ratio:6/5;border-radius:24px;border:3px solid transparent;background:var(--k);padding:6px;opacity:.75;transition:transform .12s,opacity .12s,box-shadow .12s}.kpad svg{width:100%;height:100%;display:block}.kpad.lit{opacity:1;transform:scale(1.07);border-color:#fff;box-shadow:0 0 0 4px var(--k),0 8px 22px rgba(0,0,0,.15)}
+.g-ask-btns{display:flex;flex-direction:column;gap:8px;margin-top:8px}.g-ask-btns .btn{white-space:normal;text-align:left}
+.h-stage{position:relative;height:150px;margin:14px 0}.h-cup{position:absolute;top:0;width:33.33%;height:150px;border:0;background:none;padding:0;transition:left var(--sp,500ms) ease-in-out}
+.h-maki{position:absolute;left:12%;right:12%;bottom:0;opacity:0}.h-cup.show .h-maki,.h-cup.up .h-maki{opacity:1}.h-maki svg{width:100%;height:auto;display:block}
+.h-hat{position:absolute;left:4%;right:4%;bottom:0;transition:transform .35s ease}.h-hat svg{width:100%;height:auto;display:block}.h-cup.up .h-hat{transform:translateY(-62px)}
+.bub-area{position:relative;height:380px;border-radius:20px;background:linear-gradient(#E9F4FF,#F6EEFF);overflow:hidden;margin-top:10px}
+.bub{position:absolute;bottom:-90px;border-radius:50%;border:2px solid rgba(255,255,255,.9);background:radial-gradient(circle at 32% 28%,#fff 0 12%,var(--c) 40%,transparent 75%);box-shadow:inset 0 0 12px rgba(255,255,255,.8);padding:6px;animation:rise linear infinite}
+.bub svg{width:100%;height:100%;display:block}.bub.popped{animation-play-state:paused;opacity:0;transform:scale(1.6);transition:opacity .25s,transform .25s;pointer-events:none}
+@keyframes rise{0%{transform:translateY(0)}50%{transform:translateY(-240px) translateX(14px)}100%{transform:translateY(-480px)}}
+@media (prefers-reduced-motion:reduce){.bub{animation-duration:20s!important}}
 .catch-area{position:relative;height:340px;border-radius:20px;background:var(--surface-2);overflow:hidden;display:grid;place-items:center}
 .nudel{position:absolute;width:80px;height:68px;border:0;background:none;padding:0;transition:left .15s,top .15s}
 .c-start{min-width:140px}
@@ -587,12 +596,12 @@ const GAMES=[
 ];
 let gameTimers=[];
 function stopGame(){gameTimers.forEach(t=>{clearTimeout(t);clearInterval(t)});gameTimers=[]}
-function gamesHtml(){return `<h2>Pausen-Ecke</h2><p class="muted" style="margin-top:-12px">Mit deinen Sternen schaltest du Pausenspiele frei. Die Sterne bleiben dir dabei erhalten.</p>
+function gamesHtml(){return `<h2>Pausen-Ecke</h2><p class="muted" style="margin-top:-12px">Mit deinen Sternen schaltest du Pausenspiele frei. Die Sterne bleiben dir dabei erhalten.</p>${askHtml()}
  <div class="games">${activeGames().map(g=>{const open=S.stars>=g.need;return `<button class="game${open?"":" locked"}" data-act="${open?"game":"gamelocked"}" data-id="${g.id}"><span class="e">${open?g.e:"🔒"}</span><span class="n">${g.n}</span><span class="s">${open?g.s:`Ab ${g.need} ⭐, noch ${g.need-S.stars} Sterne`}</span></button>`}).join("")}</div>`}
 function gameShell(g,inner){return `<div class="top"><button class="btn ghost" data-act="home">← Zurück</button><span class="spacer"></span><span class="chip">⭐ <b>${S.stars}</b></span></div>
- <div class="card pop"><div class="row"><span style="font-size:2rem">${g.e}</span><h1>${g.n}</h1></div>${inner}</div>`}
+ <div class="card pop"><div class="row"><span style="font-size:2rem">${g.e}</span><h1>${g.n}</h1></div>${inner}<div id="g-ask"></div></div>`}
 function startGame(id){stopGame();view={name:"game",id};const g=activeGames().find(x=>x.id===id);if(!g)return go({name:"home"});if(S.stars<g.need)return toast(`Noch ${g.need-S.stars} Sterne, dann ist ${g.n} frei!`);
-  if(id==="konzert")renderKonzert(g);else if(id==="atem")renderAtem(g);else if(id==="move")renderMove(g);else if(id==="memory")renderMemory(g);else renderCatch(g);window.scrollTo({top:0})}
+  if(id==="konzert")renderKonzert(g);else if(id==="huetchen")renderHuetchen(g);else if(id==="blasen")renderBlasen(g);else if(id==="atem")renderAtem(g);else if(id==="move")renderMove(g);else if(id==="memory")renderMemory(g);else renderCatch(g);window.scrollTo({top:0})}
 
 /* Atem-Ballon */
 function renderAtem(g){app.innerHTML=gameShell(g,`<p>Atme ein, wenn der Ballon größer wird. Atme aus, wenn er kleiner wird. Fünfmal.</p>
@@ -600,7 +609,7 @@ function renderAtem(g){app.innerHTML=gameShell(g,`<p>Atme ein, wenn der Ballon g
  <div class="row" style="justify-content:center"><button class="btn primary" data-act="atem-start" id="atem-btn">Los geht's</button></div>`)}
 function atemStart(){const b=document.getElementById("balloon"),t=document.getElementById("atem-txt"),btn=document.getElementById("atem-btn");btn.hidden=true;stopGame();
   speak("Atme ein, wenn der Ballon größer wird, und aus, wenn er kleiner wird.");let step=0;const total=10;
-  const tick=()=>{if(step>=total){b.classList.remove("big");t.textContent=`Super entspannt, ${S.name}!`;btn.textContent="Nochmal";btn.hidden=false;return}
+  const tick=()=>{if(step>=total){b.classList.remove("big");t.textContent=`Super entspannt, ${S.name}!`;btn.textContent="Nochmal";btn.hidden=false;gameWin("atem");return}
     const inhale=step%2===0;b.classList.toggle("big",inhale);t.textContent=(inhale?"Einatmen …":"Ausatmen …")+` (${Math.floor(step/2)+1} von 5)`;step++;gameTimers.push(setTimeout(tick,4000))};
   gameTimers.push(setTimeout(tick,600))}
 
@@ -611,7 +620,7 @@ function renderMove(g,cur){const m=cur||null;app.innerHTML=gameShell(g,`<p>Würf
  <div class="row" style="justify-content:center">${m?`<button class="speak" data-act="move-say">${SPK} Vorlesen</button><button class="btn" data-act="move-roll">Anders würfeln</button><button class="btn primary" data-act="move-done">Geschafft!</button>`:`<button class="btn primary" data-act="move-roll">Würfeln</button>`}</div>
  <p id="move-fb" class="muted" style="text-align:center"></p>`);view.move=m}
 function moveRoll(){let m;do{m=pick(MOVES)}while(view.move&&m===view.move);renderMove(GAMES[1],m);speak(m[1])}
-function moveDone(){const p=fill(pick(["Stark, {n}! Jetzt bist du wieder fit.","Super! Dein Kopf hat jetzt frische Luft.","Toll gemacht!"]));const fb=document.getElementById("move-fb");fb.textContent=p;speak(p)}
+function moveDone(){const p=fill(pick(["Stark, {n}! Jetzt bist du wieder fit.","Super! Dein Kopf hat jetzt frische Luft.","Toll gemacht!"]));const fb=document.getElementById("move-fb");fb.textContent=p;speak(p);gameWin("move")}
 
 /* Memory */
 const MEM_POOL=["🍝","🦊","🌍","⭐","🐸","👑","🎈","📚","🍎","🦉","🐢","🌈"];
@@ -623,14 +632,33 @@ function memFlip(i){const m=view.mem,c=m.cards[i];if(m.lock||c.open||c.done)retu
   if(m.first===null){m.first=i;drawMemory();return}
   m.moves++;const a=m.cards[m.first];
   if(a.e===c.e){a.done=c.done=true;a.open=c.open=false;m.first=null;m.found++;drawMemory();
-    if(m.found===6){S.games=S.games||{};S.games.memDone=(S.games.memDone||0)+1;const retire=S.games.memDone===MEM_ROUNDS;if(retire)S.games.memAt=S.stars;save();
-      const txt=`Alle Paare gefunden, in ${m.moves} Zügen! Dein Gedächtnis ist spitze.`+(retire?` Du bist jetzt Memory-Profi! Memory macht Pause, und ein neues Spiel wartet auf dich: Sammle noch ${NEW_GAME_STARS} Sterne, dann ist das Nudel-Konzert frei.`:"");document.getElementById("mem-end").innerHTML=`<div class="fb ok pop"><div class="big">${esc(txt)}</div><div class="row">${retire?"":`<button class="btn primary" data-act="game" data-id="memory">Nochmal</button>`}<button class="btn" data-act="home">Weiter lernen</button></div></div>`;confetti();speak(txt)}}
+    if(m.found===6){const txt=`Alle Paare gefunden, in ${m.moves} Zügen! Dein Gedächtnis ist spitze.`;document.getElementById("mem-end").innerHTML=`<div class="fb ok pop"><div class="big">${esc(txt)}</div><div class="row"><button class="btn primary" data-act="game" data-id="memory">Nochmal</button><button class="btn" data-act="home">Weiter lernen</button></div></div>`;confetti();speak(txt);gameWin("memory")}}
   else{m.lock=true;drawMemory();gameTimers.push(setTimeout(()=>{a.open=c.open=false;m.first=null;m.lock=false;if(view.name==="game")drawMemory()},900))}}
 
-/* Memory-Ruhestand: nach 3 geschafften Runden kommt ein neues Spiel */
-const MEM_ROUNDS=3,NEW_GAME_STARS=20;
-const KONZERT={id:"konzert",e:"🎵",n:"Nudel-Konzert",s:"Hör zu und spiel die Melodie nach"};
-function activeGames(){const gs=S.games||{};return GAMES.map(g=>g.id==="memory"&&(gs.memDone||0)>=MEM_ROUNDS?{...KONZERT,need:(gs.memAt||0)+NEW_GAME_STARS}:g)}
+/* Spiele-Wechsel: nach 3 erfolgreichen Runden fragen: tauschen oder dazu? */
+const WIN_ROUNDS=3,NEW_GAME_STARS=20;
+const NEW_GAMES=[
+ {id:"konzert",e:"🎵",n:"Nudel-Konzert",s:"Hör zu und spiel die Melodie nach"},
+ {id:"huetchen",e:"🎩",n:"Wo ist Maki?",s:"Behalte das richtige Hütchen im Blick"},
+ {id:"blasen",e:"🫧",n:"Blubber-Blasen",s:"Bring ganz in Ruhe Blasen zum Platzen"}
+];
+const ALL_GAMES=Object.fromEntries(GAMES.concat(NEW_GAMES).map(g=>[g.id,g]));
+function gState(){S.games=S.games||{};const g=S.games;
+  if(!g.slots){g.slots=GAMES.map(x=>x.id);g.wins={};g.asked={};g.needs={};g.retired=[];
+    if((g.memDone||0)>=3){g.slots[g.slots.indexOf("memory")]="konzert";g.needs.konzert=(g.memAt||0)+NEW_GAME_STARS;g.asked.memory=true;g.retired.push("memory");g.wins.memory=g.memDone}}
+  g.wins=g.wins||{};g.asked=g.asked||{};g.needs=g.needs||{};g.retired=g.retired||[];return g}
+function activeGames(){const g=gState();return g.slots.filter(id=>ALL_GAMES[id]).map(id=>({...ALL_GAMES[id],need:ALL_GAMES[id].need??(g.needs[id]||0)}))}
+function nextNewGame(){const g=gState();return NEW_GAMES.find(x=>!g.slots.includes(x.id)&&!g.retired.includes(x.id))}
+function askHtml(){const g=gState();const id=g.pending;if(!id||!ALL_GAMES[id]||!nextNewGame())return "";const n=ALL_GAMES[id].n;
+  return `<div class="fb ok pop g-ask"><div class="big">🏆 Du hast ${esc(n)} schon ${WIN_ROUNDS}-mal geschafft!</div><p>Ein neues Spiel wartet auf dich. Was möchtest du?</p>
+  <div class="g-ask-btns"><button class="btn primary" data-act="g-choice" data-id="swap">🔄 ${esc(n)} gegen ein neues Spiel tauschen</button><button class="btn primary" data-act="g-choice" data-id="add">➕ ${esc(n)} behalten und ein neues Spiel dazu</button></div></div>`}
+function gameWin(id){const g=gState();g.wins[id]=(g.wins[id]||0)+1;if(g.wins[id]>=WIN_ROUNDS&&!g.asked[id]&&!g.pending&&nextNewGame())g.pending=id;save();
+  const el=document.getElementById("g-ask");if(el&&g.pending===id)el.innerHTML=askHtml()}
+function gameChoose(mode){const g=gState();const old=g.pending,nw=nextNewGame();if(!old||!nw)return;
+  g.needs[nw.id]=S.stars+NEW_GAME_STARS;g.asked[old]=true;g.pending=null;
+  if(mode==="swap"){g.slots[g.slots.indexOf(old)]=nw.id;g.retired.push(old)}else g.slots.push(nw.id);save();
+  const txt=`${mode==="swap"?`${ALL_GAMES[old].n} macht jetzt Pause.`:`${ALL_GAMES[old].n} bleibt.`} Neu in der Pausen-Ecke: ${nw.n}! Sammle noch ${NEW_GAME_STARS} Sterne, dann ist es frei.`;
+  if(view.name==="game")document.querySelectorAll(".g-ask").forEach(el=>el.outerHTML=`<div class="fb ok pop"><div class="big">${nw.e} ${esc(txt)}</div></div>`);else{render();toast(`${nw.e} ${txt}`)}speak(txt)}
 
 /* Nudel-Konzert (Töne merken und nachspielen) */
 const K_PADS=[{f:"makkaroni",hz:261.6,c:"#FFE29A"},{f:"farfalle",hz:329.6,c:"#FFC9DB"},{f:"spirelli",hz:392,c:"#C2F0D3"},{f:"muschel",hz:523.3,c:"#DFD0FF"}];
@@ -654,7 +682,41 @@ function kPress(i){const k=view.k;if(!k||!k.on||k.busy)return;kLight(i,300);
   if(k.pos===k.seq.length){k.busy=true;kStatus("Richtig! 🎉");gameTimers.push(setTimeout(kNext,900))}}
 function kEnd(){const k=view.k;k.on=false;stopGame();const sc=k.seq.length-1;S.games=S.games||{};const rec=sc>(S.games.konzertBest||0);if(rec){S.games.konzertBest=sc;save()}
   const txt=sc<=0?"Ups, das war ein anderer Ton. Probier's gleich nochmal!":rec?`Neuer Rekord: ${sc} Töne gemerkt!`:`Super, ${sc} Töne hast du dir gemerkt!`;
-  kStatus("Fertig");document.getElementById("k-end").innerHTML=`<div class="fb ok pop"><div class="big">${esc(txt)}</div><div class="row"><button class="btn primary" data-act="k-start">Nochmal</button><button class="btn" data-act="home">Weiter lernen</button></div></div>`;if(rec&&sc>0)confetti();speak(txt)}
+  kStatus("Fertig");document.getElementById("k-end").innerHTML=`<div class="fb ok pop"><div class="big">${esc(txt)}</div><div class="row"><button class="btn primary" data-act="k-start">Nochmal</button><button class="btn" data-act="home">Weiter lernen</button></div></div>`;if(rec&&sc>0)confetti();speak(txt);if(sc>=3)gameWin("konzert")}
+
+/* Wo ist Maki? (Hütchenspiel) */
+function cup(){return `<svg viewBox="0 0 120 100" aria-hidden="true"><path d="M24 92 L36 22 Q60 6 84 22 L96 92 Z" fill="#C9E7FF" stroke="#84BDEB" stroke-width="3" stroke-linejoin="round"/><ellipse cx="60" cy="92" rx="38" ry="6" fill="#84BDEB"/>${gloss(44,36,4,14,15)}${nFace(60,58,.8)}</svg>`}
+function renderHuetchen(g){const best=(S.games&&S.games.huetBest)||0;view.h={level:1,pos:[0,1,2],maki:0,busy:true,streak:0};
+  app.innerHTML=gameShell(g,`<p>Maki versteckt sich unter einem Hütchen. Dann werden die Hütchen gemischt. Schau genau hin: Wo ist Maki? ${best?`Dein Rekord: <b>${best}</b> richtig hintereinander`:""}</p>
+  <div class="row"><span class="chip">🎩 Stufe <b id="h-lvl">1</b></span><span class="chip" id="h-st">Bereit?</span></div>
+  <div class="h-stage" id="h-stage">${[0,1,2].map(i=>`<button class="h-cup" data-act="h-pick" data-i="${i}" style="left:${i*33.33}%" aria-label="Hütchen ${i+1}"><span class="h-maki">${mascot()}</span><span class="h-hat">${cup()}</span></button>`).join("")}</div>
+  <div class="row" style="justify-content:center"><button class="btn primary" data-act="h-start" id="h-btn">Los geht's</button></div><div id="h-end"></div>`)}
+function hSet(){const h=view.h;document.querySelectorAll(".h-cup").forEach((el,i)=>{el.style.left=(h.pos[i]*33.33)+"%"})}
+function hStart(){stopGame();const h=view.h;h.busy=true;document.getElementById("h-btn").hidden=true;document.getElementById("h-end").innerHTML="";
+  document.querySelectorAll(".h-cup").forEach(el=>el.classList.remove("up","show"));h.maki=Math.floor(Math.random()*3);
+  const mk=document.querySelectorAll(".h-cup")[h.maki];mk.classList.add("show","up");document.getElementById("h-st").textContent="Schau hin …";
+  const swaps=2+h.level,sp=Math.max(320,700-h.level*60);document.getElementById("h-lvl").textContent=h.level;
+  gameTimers.push(setTimeout(()=>{mk.classList.remove("up");document.getElementById("h-stage").style.setProperty("--sp",sp+"ms");
+    for(let j=0;j<swaps;j++)gameTimers.push(setTimeout(()=>{let a=Math.floor(Math.random()*3),b=(a+1+Math.floor(Math.random()*2))%3;const ia=h.pos.indexOf(a),ib=h.pos.indexOf(b);h.pos[ia]=b;h.pos[ib]=a;hSet()},400+j*(sp+80)));
+    gameTimers.push(setTimeout(()=>{h.busy=false;document.getElementById("h-st").textContent="Wo ist Maki?"},400+swaps*(sp+80)+100))},1300))}
+function hPick(i){const h=view.h;if(!h||h.busy)return;h.busy=true;const cups=document.querySelectorAll(".h-cup");cups[i].classList.add("up");cups[h.maki].classList.add("up");
+  const ok=i===h.maki;let txt;
+  if(ok){h.streak++;h.level=Math.min(h.level+1,8);txt=pick(["Gefunden! Du hast Adleraugen.","Richtig! Super aufgepasst.","Da ist Maki! Klasse!"]);S.games=S.games||{};if(h.streak>(S.games.huetBest||0)){S.games.huetBest=h.streak;save()}}
+  else{txt="Knapp daneben! Maki war hier. Gleich nochmal?";h.streak=0;h.level=Math.max(1,h.level-1)}
+  document.getElementById("h-st").textContent=ok?"Richtig! 🎉":"Hier war Maki";
+  document.getElementById("h-end").innerHTML=`<div class="fb ${ok?"ok":"bad"} pop"><div class="big">${esc(txt)}</div><div class="row"><button class="btn primary" data-act="h-start">${ok?"Nächste Stufe":"Nochmal"}</button><button class="btn" data-act="home">Weiter lernen</button></div></div>`;
+  speak(txt);if(ok)gameWin("huetchen")}
+
+/* Blubber-Blasen */
+const BUB_N=15;
+function renderBlasen(g){view.b={left:BUB_N};const cols=["#FFC9DB","#C2F0D3","#DFD0FF","#C9E7FF","#FFE29A"];
+  app.innerHTML=gameShell(g,`<p>Ganz ohne Eile: Tippe die Blasen an, bis alle ${BUB_N} geplatzt sind. Atme dabei ruhig ein und aus.</p>
+  <div class="row"><span class="chip">🫧 noch <b id="b-left">${BUB_N}</b></span></div>
+  <div class="bub-area">${Array.from({length:BUB_N},(_,i)=>{const c=cols[i%cols.length],sz=46+Math.floor(Math.random()*26);return `<button class="bub" data-act="bub" aria-label="Blase" style="left:${4+Math.random()*78}%;width:${sz}px;height:${sz}px;--c:${c};animation-duration:${7+Math.random()*5}s;animation-delay:-${(Math.random()*10).toFixed(1)}s">${i%4===0?`<svg viewBox="0 0 120 100" aria-hidden="true">${nFace(60,52,1.4)}</svg>`:""}</button>`}).join("")}</div><div id="b-end"></div>`)}
+function bPop(el){if(!view.b||el.classList.contains("popped"))return;el.classList.add("popped");kAudio||0;try{kTone(Math.floor(Math.random()*4),180)}catch(e){}
+  view.b.left--;document.getElementById("b-left").textContent=view.b.left;
+  if(view.b.left===0){const txt=fill(pick(["Alle Blasen geplatzt! Schön entspannt, {n}.","Geschafft! Dein Kopf ist jetzt ganz leicht.","Wunderbar! Alle {x} Blasen sind weg."]).replace("{x}",BUB_N));
+    document.getElementById("b-end").innerHTML=`<div class="fb ok pop"><div class="big">${esc(txt)}</div><div class="row"><button class="btn primary" data-act="game" data-id="blasen">Nochmal</button><button class="btn" data-act="home">Weiter lernen</button></div></div>`;speak(txt);gameWin("blasen")}}
 
 /* Nudel-Fang */
 function renderCatch(g){const best=(S.games&&S.games.catchBest)||0;app.innerHTML=gameShell(g,`<p>Tippe so oft wie möglich auf die Makkaroni. Du hast 20 Sekunden! ${best?`Dein Rekord: <b>${best}</b>`:""}</p>
@@ -669,7 +731,7 @@ function catchHit(){view.catchScore++;const el=document.getElementById("c-score"
 function catchEnd(){const sc=view.catchScore||0;S.games=S.games||{};const rec=sc>(S.games.catchBest||0);if(rec){S.games.catchBest=sc;save()}
   document.getElementById("c-area").innerHTML=`<button class="btn primary c-start" data-act="catch-start">Nochmal</button>`;
   const txt=rec?`Neuer Rekord: ${sc} Makkaroni gefangen!`:`${sc} Makkaroni gefangen! Gut gemacht.`;
-  document.getElementById("c-end").innerHTML=`<div class="fb ok pop"><div class="big">${esc(txt)}</div><div class="row"><button class="btn" data-act="home">Weiter lernen</button></div></div>`;if(rec)confetti();speak(txt)}
+  document.getElementById("c-end").innerHTML=`<div class="fb ok pop"><div class="big">${esc(txt)}</div><div class="row"><button class="btn" data-act="home">Weiter lernen</button></div></div>`;if(rec)confetti();speak(txt);if(sc>0)gameWin("catch")}
 
 /* ================= Eltern-PIN (Kinderschutz) ================= */
 const PIN_KEY="makkaroni-eltern-pin";
@@ -932,6 +994,10 @@ app.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)re
     case "mem":memFlip(+b.dataset.i);break;
     case "kpad":kPress(+b.dataset.i);break;
     case "k-start":kStart();break;
+    case "g-choice":gameChoose(id);break;
+    case "h-start":hStart();break;
+    case "h-pick":hPick(+b.dataset.i);break;
+    case "bub":bPop(b);break;
     case "catch-start":catchStart();break;
     case "catch-hit":catchHit();break;
     case "stickers":go({name:"stickers"});break;
