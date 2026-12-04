@@ -646,7 +646,9 @@ const ALL_GAMES=Object.fromEntries(GAMES.concat(NEW_GAMES).map(g=>[g.id,g]));
 function gState(){S.games=S.games||{};const g=S.games;
   if(!g.slots){g.slots=GAMES.map(x=>x.id);g.wins={};g.asked={};g.needs={};g.retired=[];
     if((g.memDone||0)>=3){g.slots[g.slots.indexOf("memory")]="konzert";g.needs.konzert=(g.memAt||0)+NEW_GAME_STARS;g.asked.memory=true;g.retired.push("memory");g.wins.memory=g.memDone}}
-  g.wins=g.wins||{};g.asked=g.asked||{};g.needs=g.needs||{};g.retired=g.retired||[];return g}
+  g.wins=g.wins||{};g.asked=g.asked||{};g.needs=g.needs||{};g.retired=g.retired||[];
+  if(!g.catchMig){g.catchMig=1;if(g.slots.includes("catch")&&!g.asked.catch){g.wins.catch=Math.max(g.wins.catch||0,WIN_ROUNDS);if(!g.pending)g.pending="catch"}}
+  return g}
 function activeGames(){const g=gState();return g.slots.filter(id=>ALL_GAMES[id]).map(id=>({...ALL_GAMES[id],need:ALL_GAMES[id].need??(g.needs[id]||0)}))}
 function nextNewGame(){const g=gState();return NEW_GAMES.find(x=>!g.slots.includes(x.id)&&!g.retired.includes(x.id))}
 function askHtml(){const g=gState();const id=g.pending;if(!id||!ALL_GAMES[id]||!nextNewGame())return "";const n=ALL_GAMES[id].n;
