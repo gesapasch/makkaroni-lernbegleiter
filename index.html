@@ -211,6 +211,94 @@ select,input[type=text]{font:inherit;padding:8px 10px;border-radius:10px;border:
 .friend.locked svg{filter:brightness(0);opacity:.15}
 .album-big{align-items:center;text-align:center}.album-big>svg{width:180px;height:150px;max-width:100%}
 .result>svg{width:150px;height:125px;max-width:100%}
+@font-face{font-family:"Nunito";src:url(fonts/nunito.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+@font-face{font-family:"Fredoka";src:url(fonts/fredoka.woff2) format("woff2");font-weight:300 700;font-display:swap}
+
+/* ===== Verspielter Look: kräftige Farben, runde 3D-Knöpfe, Lernpfad ===== */
+:root{--font-display:"Fredoka","Trebuchet MS",system-ui,sans-serif;--font-body:"Nunito","Segoe UI",system-ui,sans-serif;
+ --bg:#F5F7FF;--surface:#FFFFFF;--surface-2:#EDF0FA;--ink:#2B3050;--muted:#6A7194;--line:#DFE4F1;
+ --pasta:#FFB627;--pasta-deep:#E08E00;--pasta-soft:#FFF0CC;
+ --blue:#2D8BFF;--red:#FF5470;--green:#1FBF84;--violet:#9466FF;
+ --ok:#3CC46A;--ok-deep:#259A4F;--ok-soft:#DCF7E5;--bad:#FF7A59;--bad-deep:#E0532F;--bad-soft:#FFE6DC;
+ --gold:#FFC93C;--gold-deep:#E6A400;--fire:#FF8A1F;--r:20px;--orange:#F26A1B}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ok-deep:#7FE0A0;--bad-deep:#FFA285;--gold:#FFD25E;--gold-deep:#FFD25E;--fire:#FFA24D;--orange:#E0621E;--blue:#5FA6FF;--red:#FF7A90;--green:#3AD49A;--violet:#AE8CFF}}
+:root[data-theme="dark"]{--ok-deep:#7FE0A0;--bad-deep:#FFA285;--gold:#FFD25E;--gold-deep:#FFD25E;--fire:#FFA24D;--orange:#E0621E;--blue:#5FA6FF;--red:#FF7A90;--green:#3AD49A;--violet:#AE8CFF}
+body{font-weight:600}
+h1,h2,h3{font-weight:700;letter-spacing:.005em}
+/* 3D buttons */
+.btn{border:2px solid var(--line);border-bottom-width:5px;border-radius:16px;background:var(--surface);font-weight:800;transition:transform .08s,border-bottom-width .08s}
+.btn.primary{background:var(--pasta);border-color:var(--pasta-deep);color:#3A2500}
+.btn.ghost{background:var(--surface);border-color:var(--line)}
+.btn:active:not(:disabled),.subj:active,.game:not(.locked):active,.friend:not(.locked):active,.review:active:not(:disabled),.wohl-entry:active,.mood:active,.opt:active:not(:disabled),.key:active,.speak:active{transform:translateY(3px);border-bottom-width:2px}
+.speak{border:2px solid #F3D281;border-bottom-width:4px;background:var(--pasta-soft)}
+.chip{border:2px solid var(--line);font-size:1.05rem;background:var(--surface)}
+.chip.st b{color:var(--gold-deep)}.chip.fire b{color:var(--fire)}
+.subj,.topic,.game,.friend,.sticker,.review,.wohl-entry,.mood,.key,.buddy,.panel,.today{border:2px solid var(--line);border-bottom-width:5px}
+.review{border-color:var(--violet);border-style:solid}
+.wohl-entry{border-color:var(--violet)}
+.card{border:2px solid var(--line);border-radius:26px}
+.badge{border-radius:18px;box-shadow:0 4px 0 rgba(0,0,0,.18),inset 0 5px 0 rgba(255,255,255,.25);text-shadow:0 1px 0 rgba(0,0,0,.15)}
+.hero{background:linear-gradient(135deg,#FFE7A3,#FFD0DC);border-radius:28px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .hero{background:linear-gradient(135deg,#4A3D1E,#4A2A38)}}
+:root[data-theme="dark"] .hero{background:linear-gradient(135deg,#4A3D1E,#4A2A38)}
+.day.done{background:#FFE5C7}.day.done .tick{color:var(--fire)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .day.done{background:#4A3420}}
+:root[data-theme="dark"] .day.done{background:#4A3420}
+.sbar{display:block;height:12px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin-top:8px}
+.sbar i{display:block;height:100%;border-radius:99px;box-shadow:inset 0 3px 0 rgba(255,255,255,.35);min-width:12px}
+.subj{flex-wrap:nowrap}.subj>span:last-child{flex:1;min-width:0}
+/* quiz: segmented progress bar, chunky answer tiles */
+.dots{gap:5px;flex-wrap:nowrap}
+.dots i{flex:1;min-width:0;width:auto;height:16px;border-radius:99px;background:var(--surface-2)}
+.dots i.ok{background:var(--ok);box-shadow:inset 0 4px 0 rgba(255,255,255,.35)}
+.dots i.bad{background:var(--bad);box-shadow:inset 0 4px 0 rgba(255,255,255,.3)}
+.dots i.cur{outline:none;background:color-mix(in srgb,var(--pasta) 60%,var(--surface-2))}
+.opt{border:2px solid var(--line);border-bottom-width:5px;border-radius:18px;font-weight:800}
+.opt:hover:not(:disabled){border-color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,var(--surface))}
+.opt.ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ok-deep)}
+.opt.bad{background:var(--bad-soft);border-color:var(--bad);color:var(--bad-deep)}
+.flash{border:2px solid var(--line);border-bottom-width:6px;border-radius:26px}
+/* feedback sheet from the bottom */
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:30;border-radius:26px 26px 0 0;max-height:72vh;overflow:auto;padding:18px max(16px,calc((100% - 728px)/2)) calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 26px rgba(20,30,60,.16)}
+.sheet .big{display:flex;align-items:center;gap:12px;font-size:1.45rem;font-weight:700}
+.sheet.ok .big{color:var(--ok-deep)}.sheet.bad .big{color:var(--bad-deep)}
+.sheet .big::before{content:"✓";flex:none;width:44px;height:44px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;font-size:1.5rem;box-shadow:0 3px 0 var(--ok-deep)}
+.sheet.bad .big::before{content:"↻";background:var(--bad);box-shadow:0 3px 0 var(--bad-deep)}
+.sheet .btn.primary{min-width:160px}
+.sheet.ok .btn.primary{background:var(--ok);border-color:var(--ok-deep);color:#fff}
+.sheet.bad .btn.primary{background:var(--bad);border-color:var(--bad-deep);color:#fff}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:slideup .25s ease-out}@keyframes slideup{0%{transform:translateY(100%)}100%{transform:none}}}
+/* result tiles */
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:460px}
+.tile{border:2px solid var(--tc);border-radius:18px;overflow:hidden;background:var(--surface)}
+.tile .tt{background:var(--tc);color:#fff;font-weight:900;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;padding:4px 6px}
+.tile .tv{font-family:var(--font-display);font-size:1.45rem;font-weight:700;padding:10px 4px;color:var(--tc)}
+.tile.gold{--tc:var(--gold-deep)}.tile.green{--tc:var(--ok)}.tile.orange{--tc:var(--fire)}
+/* learning path */
+.unit{--uc:var(--blue);background:var(--uc);color:#fff;border-radius:24px;padding:16px 18px;display:flex;gap:14px;align-items:center;box-shadow:0 6px 0 color-mix(in srgb,var(--uc) 70%,#000)}
+.unit h1{color:#fff}.unit p{color:#fff;opacity:.92;font-size:.95rem}
+.unit .badge{background:rgba(255,255,255,.22)!important;box-shadow:none}
+.path{display:flex;flex-direction:column;align-items:center;gap:30px;padding:34px 0 10px}
+.station{display:flex;flex-direction:column;align-items:center;gap:8px;transform:translateX(var(--x,0));position:relative}
+.node{--nc:var(--blue);width:88px;height:88px;border-radius:50%;padding:7px;border:0;background:conic-gradient(var(--gold) calc(var(--p,0)*1%),var(--surface-2) 0);display:grid;place-items:center}
+.node .in{width:72px;height:72px;border-radius:50%;background:var(--nc);color:#fff;font-size:2rem;line-height:1;display:grid;place-items:center;box-shadow:0 7px 0 color-mix(in srgb,var(--nc) 65%,#000),inset 0 6px 0 rgba(255,255,255,.28);transform:translateY(-4px);transition:transform .08s,box-shadow .08s}
+.node:active .in{transform:translateY(2px);box-shadow:0 1px 0 color-mix(in srgb,var(--nc) 65%,#000),inset 0 6px 0 rgba(255,255,255,.28)}
+.node.master .in{--nc:var(--gold)}
+.node.open .in{outline:4px solid color-mix(in srgb,var(--nc) 35%,transparent);outline-offset:4px}
+.station .lbl{font-family:var(--font-display);font-weight:600;max-width:170px;text-align:center;line-height:1.2;font-size:1rem}
+.station .lv{font-size:.8rem;color:var(--muted);font-weight:800}
+.start-tag{position:absolute;top:-30px;background:var(--surface);border:2px solid var(--line);color:var(--ink);font-weight:900;padding:3px 12px;border-radius:12px;text-transform:uppercase;letter-spacing:.06em;font-size:.8rem;white-space:nowrap;z-index:1}
+.start-tag::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-7px;border:7px solid transparent;border-top-color:var(--surface);border-bottom:0}
+.path-mascot{position:absolute;top:-6px;width:104px;height:88px;border:0;background:none;padding:0}
+.path-mascot svg{width:100%;height:100%}
+.path-mascot.l{right:calc(100% + 26px)}.path-mascot.r{left:calc(100% + 26px)}
+.pop-card{--nc:var(--blue);width:100%;max-width:440px;background:var(--nc);color:#fff;border-radius:22px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;box-shadow:0 6px 0 color-mix(in srgb,var(--nc) 70%,#000);margin-top:-12px}
+.pop-card .name{font-family:var(--font-display);font-weight:700;font-size:1.3rem}
+.pop-card .desc{opacity:.95}
+.pop-card .acts{display:flex;gap:8px;flex-wrap:wrap}
+.pop-card .btn{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.55);color:#fff}
+.pop-card .btn.primary{background:#fff;border-color:rgba(0,0,0,.18);color:color-mix(in srgb,var(--nc) 80%,#000);flex:1 1 100%}
+@media (prefers-reduced-motion:no-preference){.start-tag{animation:bob 1.4s ease-in-out infinite}@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}}
 @media (max-width:560px){
   .moods{grid-template-columns:repeat(3,minmax(0,1fr))}
   .subjects,.opts{grid-template-columns:1fr}
@@ -231,6 +319,12 @@ select,input[type=text]{font:inherit;padding:8px 10px;border-radius:10px;border:
   @keyframes pop{0%{transform:scale(.96);opacity:.6}100%{transform:none;opacity:1}}
   .wiggle{animation:wig .6s ease-in-out}
   @keyframes wig{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+}
+
+@media (max-width:560px){
+  .path-mascot{width:78px;height:66px}.path-mascot.l{right:calc(100% + 14px)}.path-mascot.r{left:calc(100% + 14px)}
+  .sheet .btn.primary{flex:1 1 100%}
+  .tile .tv{font-size:1.2rem}
 }
 </style>
 </head>
@@ -414,7 +508,7 @@ let view={name:"home"};
 const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
 
 function topBar(back){return `<div class="top">${back?`<button class="btn ghost" data-act="home">← Zurück</button>`:""}<span class="spacer"></span>
- <span class="chip" title="Sterne">⭐ <b>${S.stars}</b></span><span class="chip" title="Lerntage am Stück">🔥 <b>${S.streak}</b></span></div>`}
+ <span class="chip st" title="Sterne">⭐ <b>${S.stars}</b></span><span class="chip fire" title="Lerntage am Stück">🔥 <b>${S.streak}</b></span></div>`}
 
 function greet(){const h=new Date().getHours();return h<11?"Guten Morgen":h<17?"Hallo":"Guten Abend"}
 function ring(val,goal){const r=40,c=2*Math.PI*r,p=Math.min(1,val/goal);
@@ -434,7 +528,7 @@ function renderHome(){
    <div class="bubble"><h1>${greet()}, ${nm()}!</h1><p id="hello-msg">${esc(msg)}</p></div></section>
   <section class="today">${ring(tr,goal)}<div style="min-width:0"><h2>Heute schon gelernt? ${tr>=goal?"Ja! ✓":tr?"Schon angefangen!":"Noch nicht."}</h2><p class="muted">Tagesziel: ${goal} Runde${goal>1?"n":""} (je ca. 5 Minuten), Fach frei wählbar</p><div class="week">${week}</div>${planBtn}</div></section>
   <h2>Was möchtest du üben?</h2>
-  <div class="subjects">${SUBJECTS.map(s=>`<button class="subj" data-act="subject" data-id="${s.id}"><span class="badge" style="background:${s.color}">${s.badge}</span><span><span class="t">${s.name}</span><br><span class="s">${s.topics.length} Themen · ${S.subj[s.id]||0} Runden geübt</span></span></button>`).join("")}</div>
+  <div class="subjects">${SUBJECTS.map(s=>`<button class="subj" data-act="subject" data-id="${s.id}"><span class="badge" style="background:${s.color}">${s.badge}</span><span><span class="t">${s.name}</span><br><span class="s">${s.topics.filter(t=>S.topics[t.id]&&(S.topics[t.id].r+S.topics[t.id].w)).length} von ${s.topics.length} Stationen besucht</span><span class="sbar"><i style="width:${Math.round(100*s.topics.filter(t=>S.topics[t.id]&&(S.topics[t.id].r+S.topics[t.id].w)).length/s.topics.length)}%;background:${s.color}"></i></span></span></button>`).join("")}</div>
   <button class="review" data-act="review" ${boxN?"":"disabled"}><span class="badge">${boxN}</span><span><span class="t" style="font-family:var(--font-display);font-weight:600;font-size:1.1rem">Wiederholungskiste</span><br><span class="muted" style="font-size:.88rem">${boxN?"Hier landen Aufgaben, die noch nicht ganz sitzen. Dreimal richtig, dann fliegen sie raus!":"Noch leer. Aufgaben, die noch nicht sitzen, kommen hier rein."}</span></span></button>
   ${wohlHome()}
   ${gamesHtml()}
@@ -442,13 +536,31 @@ function renderHome(){
 }
 
 function topicAcc(id){const t=S.topics[id];if(!t||!(t.r+t.w))return null;return Math.round(100*t.r/(t.r+t.w))}
+function nodeInfo(t){const st=S.topics[t.id]||{r:0,w:0};const n=st.r+st.w,acc=n?st.r/n:0;
+  const p=Math.min(100,Math.round(100*st.r/15));const master=st.r>=15&&acc>=.8;return {n,p,master,acc:n?Math.round(acc*100):null}}
+const PATH_X=[0,58,84,58,0,-58,-84,-58];
+let openNode=null;
 function renderSubject(sid){const s=SUBJECTS.find(x=>x.id===sid);
-  app.innerHTML=`${topBar(true)}<div class="row"><span class="badge" style="background:${s.color}">${s.badge}</span><h1>${s.name}</h1></div>
-  <p class="muted">Tipp: Wähle ein Thema, das ihr gerade in der Schule habt. Jede Runde hat bis zu ${ROUND} Aufgaben.</p>
-  <div class="topics">${s.topics.map(t=>{const acc=topicAcc(t.id);return `<div class="topic"><div style="min-width:0"><div class="name">${t.name}</div><div class="desc">${t.desc}</div>${acc!==null?`<div class="meter" title="${acc} % richtig"><i style="width:${acc}%"></i></div>`:""}</div>
-   <div class="acts">${t.diktat?`<button class="btn primary" data-act="diktat" data-id="${t.id}">🎧 Hör-Diktat</button>`:`${t.vocab?`<button class="btn" data-act="cards" data-id="${t.id}">Karteikarten</button>`:""}${t.vocab&&t.lang!=="de"?`<button class="btn" data-act="diktat" data-id="${t.id}">🎧 Hör-Diktat</button>`:""}<button class="btn primary" data-act="quiz" data-id="${t.id}">${t.vocab?"Quiz":"Los geht's"}</button>`}</div></div>`}).join("")}</div>
-  <div class="row"><button class="btn" data-act="mix" data-id="${s.id}">Gemischte Runde ${s.name}</button><button class="btn" data-act="esel-list" data-id="${s.id}">💡 Eselsbrücken</button></div>`}
+  const firstNew=s.topics.findIndex(t=>!nodeInfo(t).n);const mi=Math.min(2,s.topics.length-1);
+  const stations=s.topics.map((t,i)=>{const inf=nodeInfo(t);const x=PATH_X[i%PATH_X.length];const open=openNode===t.id;
+    const ico=inf.master?"🏆":t.diktat?"🎧":t.vocab?"📖":"★";
+    const acts=t.diktat?`<button class="btn primary" data-act="diktat" data-id="${t.id}">🎧 Hör-Diktat starten</button>`:`<button class="btn primary" data-act="quiz" data-id="${t.id}">${t.vocab?"Quiz starten":"Los geht's"}</button>${t.vocab?`<button class="btn" data-act="cards" data-id="${t.id}">Karteikarten</button>`:""}${t.vocab&&t.lang!=="de"?`<button class="btn" data-act="diktat" data-id="${t.id}">🎧 Hör-Diktat</button>`:""}`;
+    return `<div class="station" style="--x:${x}px">${i===firstNew&&!open?`<span class="start-tag">${firstNew===0?"Start":"Neu"}</span>`:""}
+     <button class="node${inf.master?" master":""}${open?" open":""}" data-act="node" data-id="${t.id}" aria-expanded="${open}" aria-label="${esc(t.name)}" style="--nc:${s.color};--p:${inf.p}"><span class="in" aria-hidden="true">${ico}</span></button>
+     <span class="lbl">${t.name}</span>${inf.n?`<span class="lv">${inf.master?"Gemeistert!":`${inf.acc} % richtig`}</span>`:""}
+     ${i===mi?`<button class="path-mascot ${x>0?"l":"r"}" data-act="path-cheer" aria-label="Maki sagt etwas">${mascot()}</button>`:""}</div>
+     ${open?`<div class="pop-card pop" style="--nc:${s.color}"><div class="name">${t.name}</div><div class="desc">${t.desc}</div>${inf.n?`<div>${inf.master?"🏆 Gemeistert! Du kannst trotzdem weiterüben.":`Fortschritt: ${inf.p} % bis zum Pokal`}</div>`:""}<div class="acts">${acts}</div></div>`:""}`}).join("");
+  app.innerHTML=`${topBar(true)}<div class="unit" style="--uc:${s.color}"><span class="badge">${s.badge}</span><div><h1>${s.name}</h1><p>Tippe auf eine Station. Wähle am besten ein Thema, das ihr gerade in der Schule habt.</p></div></div>
+  <div class="path">${stations}</div>
+  <div class="row"><button class="btn" data-act="mix" data-id="${s.id}">🔀 Gemischte Runde ${s.name}</button><button class="btn" data-act="esel-list" data-id="${s.id}">💡 Eselsbrücken</button></div>`}
+const PATH_CHEERS=["Du schaffst das! Such dir eine Station aus.","Jede Station macht dich ein bisschen schlauer!","Ich bin bei jeder Station dabei!","Klein anfangen ist super. Los geht's!"];
 
+let sfxCtx=null;
+function sfx(ok){if(S.settings.sfx===false)return;try{sfxCtx=sfxCtx||new (window.AudioContext||window.webkitAudioContext)();if(sfxCtx.state==="suspended")sfxCtx.resume();
+  const notes=ok?[[659,0],[880,.09]]:[[392,0],[330,.12]];notes.forEach(([hz,d])=>{const o=sfxCtx.createOscillator(),g=sfxCtx.createGain(),t=sfxCtx.currentTime+d;o.type=ok?"triangle":"sine";o.frequency.value=hz;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(ok?.18:.12,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.28);o.connect(g).connect(sfxCtx.destination);o.start(t);o.stop(t+.32)})}catch(e){}}
+function clearSheet(){app.style.paddingBottom=""}
+function fitSheet(){const sh=document.querySelector(".sheet");app.style.paddingBottom=sh?(sh.offsetHeight+24)+"px":""}
 /* ---------- Quiz ---------- */
 function startQuiz(questions,meta){if(!questions.length){toast("Hier gibt es gerade nichts zu üben.");return}
   view={name:"quiz",qs:questions,i:0,results:[],answered:false,meta,startStars:S.stars};renderQuiz();if(S.settings.autoRead)readQ()}
@@ -459,8 +571,8 @@ function renderQuiz(){const v=view,q=v.qs[v.i];
   <div class="card pop"><div class="muted" style="font-weight:800">${esc(v.meta.title)} · Aufgabe ${v.i+1} von ${v.qs.length}</div>
    <div class="qtext">${esc(q.q)}</div>
    <div class="row"><button class="speak" data-act="readq">${SPK} Vorlesen</button>${q.en?`<button class="speak" data-act="readen">${SPK} Englisch anhören</button>`:""}</div>
-   <div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-act="answer" data-i="${i}">${esc(o)}</button>`).join("")}</div>
-   <div id="fb"></div></div>`}
+   <div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-act="answer" data-i="${i}">${esc(o)}</button>`).join("")}</div></div>
+   <div id="fb"></div>`;clearSheet()}
 function answer(idx){const v=view;if(v.answered)return;v.answered=true;const q=v.qs[v.i];const chosen=q.opts[idx];const ok=chosen===q.a;
   v.results.push(ok);
   document.querySelectorAll(".opt").forEach((b,i)=>{b.disabled=true;if(q.opts[i]===q.a)b.classList.add("ok");else if(i===idx)b.classList.add("bad")});
@@ -473,15 +585,15 @@ function answer(idx){const v=view;if(v.answered)return;v.answered=true;const q=v
   const bud=(v.i===3&&v.qs.length>=6)?buddyHtml():null;v.buddyText=bud&&bud.text;
   const praise=ok?fill(pick(PRAISE_OK)):pick(PRAISE_BAD);
   const fb=document.getElementById("fb");
-  fb.innerHTML=`<div class="fb ${ok?"ok":"bad"} pop"><div class="big">${esc(praise)}${ok?" +1 ⭐":""}</div>${(!ok||v.meta.showEx)?`<div>${esc(ok?"":"Richtig ist: "+q.a+(/[.!?“]$/.test(q.a)?" ":". "))}${esc(q.ex)}</div>`:`<div class="muted">${esc(q.ex)}</div>`}
+  fb.innerHTML=`<div class="fb sheet ${ok?"ok":"bad"}"><div class="big">${esc(praise)}${ok?" +1 ⭐":""}</div>${(!ok||v.meta.showEx)?`<div>${esc(ok?"":"Richtig ist: "+q.a+(/[.!?“]$/.test(q.a)?" ":". "))}${esc(q.ex)}</div>`:`<div class="muted">${esc(q.ex)}</div>`}
    ${bud?bud.html.replace('<div class="buddy pop">','<button class="buddy pop" data-act="buddy-say">').replace(/<\/div>$/,"</button>"):""}
    ${v.tip?`<div class="esel">💡 <b>Eselsbrücke:</b> ${esc(v.tip)}</div>`:""}
    <div class="row">${!ok?`<button class="speak" data-act="readex">${SPK} Erklärung vorlesen</button>`:""}<span class="spacer"></span><button class="btn primary" data-act="next" id="next">${v.i+1<v.qs.length?"Weiter →":"Fertig!"}</button></div>
    <div class="explain" id="ai" hidden></div></div>`;
   document.querySelector(".chip b").textContent=S.stars;
+  sfx(ok);fitSheet();
   if(ok&&S.settings.autoRead)speak(praise);
   document.getElementById("next").focus({preventScroll:true});
-  fb.scrollIntoView({block:"nearest",behavior:"smooth"});
   if(!ok)getSample().then(s=>{const b=document.getElementById("askai");if(b&&!s)b.hidden=true});
   v.lastChosen=chosen;
 }
@@ -525,9 +637,9 @@ function finish(){const v=view;const right=v.results.filter(Boolean).length,tota
   const head=perfect?`Alles richtig, ${S.name}! 🎉`:ratio>=.75?"Richtig stark!":ratio>=.5?"Gut gemacht – du wirst immer besser!":"Toll, dass du drangeblieben bist!";
   const sub=ratio<.5?"Fehler sind Lern-Futter. Die schweren Aufgaben warten in der Wiederholungskiste auf dich – beim nächsten Mal klappt's schon besser.":ratio<1?"Die Aufgaben mit Fehlern kommen in die Wiederholungskiste, damit sie bald sitzen.":"Mehr geht nicht. Du hast dir 3 Bonussterne verdient!";
   const tr=todayRounds(),goal=S.settings.goal;
-  view={name:"result",meta:v.meta};
+  view={name:"result",meta:v.meta};clearSheet();
   app.innerHTML=`<div class="card result pop">${mascot()}
-   <h1>${esc(head)}</h1><div class="stars-big">${right} von ${total}</div><p>+${right+bonus} ⭐ ${bonus?"(inkl. 3 Bonussterne)":""}</p><p class="muted" style="max-width:52ch">${esc(sub)}</p>
+   <h1>${esc(head)}</h1><div class="tiles"><div class="tile gold"><div class="tt">Sterne</div><div class="tv">⭐ +${right+bonus}</div></div><div class="tile green"><div class="tt">Richtig</div><div class="tv">🎯 ${right}/${total}</div></div><div class="tile orange"><div class="tt">Serie</div><div class="tv">🔥 ${S.streak}</div></div></div>${bonus?`<p style="font-weight:800">inklusive 3 Bonussterne für alles richtig!</p>`:""}<p class="muted" style="max-width:52ch">${esc(sub)}</p>
    ${tr===goal?`<p style="font-weight:800;color:var(--ok)">Tagesziel geschafft! 🔥 ${S.streak} Lerntag${S.streak>1?"e":""} am Stück.</p>`:tr<goal?`<p class="muted">Heute: ${tr} von ${goal} Runden.</p>`:""}
    ${newSt.length?`<div><h3>Neuer Sticker!</h3><div class="row" style="justify-content:center;margin-top:8px">${newSt.map(x=>`<div class="sticker wiggle"><span class="e">${x.e}</span><span class="n">${x.n}</span><span class="s">${x.s}</span></div>`).join("")}</div></div>`:""}
    ${FRIENDS.filter(f=>f.need>fBefore&&f.need<=S.stars).map(f=>`<div class="buddy wiggle" style="max-width:420px">${FRIEND_ART[f.id]()}<div><b>Neuer Nudel-Freund: ${esc(f.n)}!</b><br>„${esc(f.x)}“</div></div>`).join("")}
@@ -565,6 +677,7 @@ function renderParents(){
    <label class="set">Name <input type="text" id="set-name" value="${nm()}" maxlength="24"></label>
    <label class="set">Tagesziel <select id="set-goal">${[1,2,3,4].map(n=>`<option value="${n}"${n===S.settings.goal?" selected":""}>${n} Runde${n>1?"n":""} (ca. ${n*5} Min.)</option>`).join("")}</select></label>
    <label class="set">Aufgaben automatisch vorlesen <input type="checkbox" id="set-auto"${S.settings.autoRead?" checked":""} style="width:24px;height:24px"></label>
+   <label class="set">Fröhliche Töne bei Antworten <input type="checkbox" id="set-sfx"${S.settings.sfx!==false?" checked":""} style="width:24px;height:24px"></label>
    <label class="set">Wohlfühl-Ecke anzeigen <input type="checkbox" id="set-wohl"${S.settings.wohl!==false?" checked":""} style="width:24px;height:24px"></label>
    <label class="set">Sprechtempo <select id="set-rate">${[[0.75,"langsam"],[0.9,"normal"],[1.05,"schnell"]].map(([v,l])=>`<option value="${v}"${Math.abs(v-S.settings.rate)<.11?" selected":""}>${l}</option>`).join("")}</select></label>
    <label class="set">Deutsche Stimme <select id="set-voice" style="max-width:100%">${voiceOptionsHtml()}</select></label>
@@ -581,6 +694,7 @@ function renderParents(){
   const nameEl=document.getElementById("set-name");nameEl.addEventListener("change",()=>{S.name=nameEl.value.trim()||"Makkaroni";save();toast("Gespeichert")});
   document.getElementById("set-goal").addEventListener("change",e=>{S.settings.goal=+e.target.value;save();toast("Gespeichert")});
   document.getElementById("set-auto").addEventListener("change",e=>{S.settings.autoRead=e.target.checked;save();toast("Gespeichert")});
+  document.getElementById("set-sfx").addEventListener("change",e=>{S.settings.sfx=e.target.checked;save();toast("Gespeichert")});
   document.getElementById("set-rate").addEventListener("change",e=>{S.settings.rate=+e.target.value;save();speak("So schnell lese ich jetzt vor.")});
   document.getElementById("set-wohl").addEventListener("change",e=>{S.settings.wohl=e.target.checked;save();toast("Gespeichert")});
   document.getElementById("set-voice").addEventListener("change",e=>{S.settings.voiceDe=e.target.value;save();speak(`Hallo ${S.name}! So klinge ich jetzt.`)});
@@ -920,7 +1034,7 @@ function diktatCheck(){const v=view,it=v.items[v.i];const inp=document.getElemen
   const fb=document.getElementById("d-fb");
   if(!ok&&v.tries===0){v.tries=1;const msg=caseOnly?"Fast! Schau noch mal auf die Groß- und Kleinschreibung.":"Fast! Hör noch einmal genau hin und versuch es nochmal.";
     fb.innerHTML=`<div class="fb bad pop"><div class="big">${esc(msg)}</div></div>`;speak(msg);inp.focus();return}
-  v.done=true;v.results.push(ok);const ts=S.topics[v.t.id]||(S.topics[v.t.id]={r:0,w:0,last:null});ok?ts.r++:ts.w++;ts.last=dayKey();if(ok)S.stars++;save();
+  v.done=true;v.results.push(ok);sfx(ok);const ts=S.topics[v.t.id]||(S.topics[v.t.id]={r:0,w:0,last:null});ok?ts.r++:ts.w++;ts.last=dayKey();if(ok)S.stars++;save();
   const praise=ok?fill(pick(PRAISE_OK)):"Nicht schlimm! So schreibt man es:";
   inp.disabled=true;document.querySelector("#d-form button").disabled=true;
   fb.innerHTML=`<div class="fb ${ok?"ok":"bad"} pop"><div class="big">${esc(praise)}${ok?" +1 ⭐":""}</div>${ok?"":`<div class="qtext">${esc(it.a)}</div><div class="muted">Du hast geschrieben: ${esc(val)}</div>`}
@@ -939,11 +1053,13 @@ function render(){
   else if(view.name==="esel")renderEsel(view.id);
   else if(view.name==="album")renderAlbum();
 }
-function go(v){stopGame();view=v;render();window.scrollTo({top:0})}
+function go(v){stopGame();clearSheet();if(v.name==="subject"&&(!view||view.id!==v.id))openNode=null;view=v;render();window.scrollTo({top:0})}
 app.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act,id=b.dataset.id;
   switch(a){
     case "home":confirmReset=false;parentsOK=false;go({name:"home"});break;
     case "subject":go({name:"subject",id});break;
+    case "node":openNode=openNode===id?null:id;renderSubject(view.id);{const el=document.querySelector(".pop-card");el&&el.scrollIntoView({block:"nearest",behavior:"smooth"})}break;
+    case "path-cheer":{const t=pick(PATH_CHEERS);toast(t);speak(t);b.classList.remove("wiggle");void b.offsetWidth;b.classList.add("wiggle");break}
     case "quiz":{const t=TOPICS[id];startQuiz(buildRound(t),{title:t.name,subject:t.subject,again:{k:"quiz",id}});window.scrollTo({top:0});break}
     case "cards":startCards(id);window.scrollTo({top:0});break;
     case "mix":{const s=SUBJECTS.find(x=>x.id===id);startQuiz(buildMix(id),{title:"Gemischt: "+s.name,subject:id,again:{k:"mix",id}});break}

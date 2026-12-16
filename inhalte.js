@@ -71,7 +71,7 @@ window.SUBJECTS=[
     ["one child – two …","children",["childs","childrens","childes"],"child ist unregelmäßig: one child, two children."],
     ["one mouse – three …","mice",["mouses","mices","mousees"],"mouse ist unregelmäßig: one mouse, three mice."]]}
 ]},
-{id:"deutsch",name:"Deutsch",badge:"Aa",color:"var(--pasta-deep)",topics:[
+{id:"deutsch",name:"Deutsch",badge:"Aa",color:"var(--orange)",topics:[
   {id:"d-wortarten",name:"Wortarten",desc:"Nomen, Verben, Adjektive & Co.",qs:[
     ["Welche Wortart ist „Hund“?","Nomen",["Verb","Adjektiv","Präposition"],"Man kann „der“ davorsetzen: der Hund. Also ein Nomen – und groß geschrieben."],
     ["Welche Wortart ist „laufen“?","Verb",["Nomen","Adjektiv","Artikel"],"Verben sagen, was jemand tut: laufen, lesen, lachen."],
