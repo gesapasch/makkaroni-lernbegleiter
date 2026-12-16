@@ -1,0 +1,1 @@
+tts/: Thorsten-Stimme (Thorsten-Voice, CC0) mit Piper (MIT), onnxruntime-web (MIT) und espeak-ng-Daten (GPL-3.0) für die Aussprache. Läuft komplett auf dem Gerät.

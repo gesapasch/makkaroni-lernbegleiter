@@ -344,6 +344,7 @@ h1,h2,h3{font-weight:700;letter-spacing:.005em}
 
 <script src="inhalte.js"></script>
 <script src="audio/de/index.js" onerror="window.AUDIO_DE=null"></script>
+<script src="tts/thorsten.js"></script>
 <script>
 "use strict";
 /* ================= INHALTE (Klasse 5, Regionale Schule MV) ================= */
@@ -462,6 +463,7 @@ function voiceScore(v){const n=(v.name+" "+(v.voiceURI||"")).toLowerCase();let s
 function bestVoice(lang){const vs=voicesFor(lang);if(!vs.length)return null;return vs.slice().sort((a,b)=>voiceScore(b)-voiceScore(a))[0]}
 function chosenDeVoice(){const want=S.settings.voiceDe||"auto";if(want==="auto"||want==="claude")return bestVoice("de");return voicesFor("de").find(v=>v.voiceURI===want)||bestVoice("de")}
 function goodDeviceDe(){const v=bestVoice("de");return v&&voiceScore(v)>=5}
+setTimeout(()=>{try{liveLoad()}catch(e){}},2500);
 if(hasSynth()){try{speechSynthesis.getVoices();speechSynthesis.addEventListener("voiceschanged",()=>{if(view&&view.name==="parents")renderParents()})}catch(e){}}
 function browserSpeak(text,lang,mul=1){try{if(!hasSynth())return false;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);
   const v=lang==="en"?bestVoice("en-gb")||bestVoice("en"):chosenDeVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang=lang==="en"?"en-GB":"de-DE";
@@ -477,16 +479,30 @@ function stopClip(){if(clipEl){try{clipEl.pause()}catch(e){}}}
 function playClip(text,mul){const k=hashTxt(text);if(!useClips()||!AUDIO_DE.has(k))return Promise.resolve(false);
   try{clipEl=clipEl||new Audio();clipEl.src="audio/de/"+k+".mp3";clipEl.playbackRate=Math.max(.6,Math.min(1.4,((S.settings.rate||0.9)/0.9)*mul));
     if(hasSynth())speechSynthesis.cancel();return clipEl.play().then(()=>true,()=>false)}catch(e){return Promise.resolve(false)}}
-async function speak(text,lang="de",mul=1){
+/* Thorsten live im Browser für alles, was keine fertige Aufnahme hat (z. B. gewürfelte Matheaufgaben) */
+const T_UNITS={"km²":"Quadratkilometer","cm²":"Quadratzentimeter","m²":"Quadratmeter",km:"Kilometer",cm:"Zentimeter",mm:"Millimeter",kg:"Kilogramm",ml:"Milliliter",min:"Minuten",ct:"Cent","€":"Euro",m:"Meter",g:"Gramm",t:"Tonnen",l:"Liter",h:"Stunden",s:"Sekunden"};
+function ttsNorm(x){return x.replace(/(\d)\s*(km²|cm²|m²|km|cm|mm|kg|ml|min|ct|€|m|g|t|l|h|s)(?![\wäöüß])/g,(_,d,u)=>d+" "+T_UNITS[u])
+  .replace(/(\d)\s*[·×]\s*(?=\d)/g,"$1 mal ").replace(/(\d)\s*:\s*(?=\d)/g,"$1 geteilt durch ").replace(/(\d)\s*\+\s*(?=\d)/g,"$1 plus ").replace(/(\d)\s*[−-]\s*(?=\d)/g,"$1 minus ")
+  .replace(/=\s*\?/g,"gleich wie viel?").replace(/=/g," gleich ").replace(/%/g," Prozent").replace(/z\.\s?B\./g,"zum Beispiel").replace(/\s+/g," ").trim()}
+const liveCache=new Map();let liveQ=Promise.resolve(),liveLoading=false,speakTok=0;
+function liveOn(){return useClips()&&window.ThorstenTTS&&("caches" in window||true)}
+function liveLoad(){if(!liveOn()||liveLoading||ThorstenTTS.ready)return;liveLoading=true;ThorstenTTS.load((a,b)=>{window.__tLoad=b?Math.round(100*a/b):0}).then(()=>{liveLoading=false;if(view&&view.name==="parents")renderParents()},()=>{liveLoading=false})}
+function liveWav(text){const k=text;if(liveCache.has(k))return liveCache.get(k);
+  const p=liveQ=liveQ.then(()=>ThorstenTTS.wav(ttsNorm(text),1)).then(b=>URL.createObjectURL(b));p.catch(()=>liveCache.delete(k));liveCache.set(k,p);
+  if(liveCache.size>40){const first=liveCache.keys().next().value;const old=liveCache.get(first);liveCache.delete(first);old.then(u=>URL.revokeObjectURL(u),()=>{})}return p}
+function prepSpeech(text){if(!liveOn()||!ThorstenTTS.ready)return;text=String(text).replace(/[„“"»«]/g,"").replace(/…/g,".").replace(/→/g," wird zu ").replace(/\s+/g," ").trim();if(!text||(window.AUDIO_DE&&AUDIO_DE.has(hashTxt(text))))return;liveWav(text)}
+async function playLive(text,mul,tok){if(!liveOn())return false;if(!ThorstenTTS.ready){liveLoad();return false}
+  try{const u=await liveWav(text);if(tok!==speakTok)return true;clipEl=clipEl||new Audio();clipEl.src=u;clipEl.playbackRate=Math.max(.6,Math.min(1.4,((S.settings.rate||0.9)/0.9)*mul));if(hasSynth())speechSynthesis.cancel();await clipEl.play();return true}catch(e){return false}}
+async function speak(text,lang="de",mul=1){const tok=++speakTok;
   text=String(text).replace(/[„“"»«]/g,"").replace(/…/g,".").replace(/→/g," wird zu ").replace(/\s+/g," ").trim();
-  stopClip();if(lang==="de"&&await playClip(text,mul))return;
+  stopClip();if(lang==="de"&&(await playClip(text,mul)||await playLive(text,mul,tok)))return;if(tok!==speakTok)return;
   const t=await useClaudeVoice(lang);
   if(t){try{await t.speak(text,{language:lang==="en"?"en":"de",rate:Math.max(.7,Math.min(1.5,(S.settings.rate||0.9)*mul))});return}catch(e){if(e&&(e.code==="not_granted"))tts=null;if(e&&(e.code==="viewer_stopped"||e.code==="busy"))return}}
   if(!browserSpeak(text,lang,mul))toast("Vorlesen klappt auf diesem Gerät leider nicht.");
 }
-const spokenQ=q=>q.replace(/___/g," Lücke ").replace(/_/g," Lücke ").replace(/·/g," mal ").replace(/−/g," minus ").replace(/:\s(?=\d)/g," geteilt durch ").replace(/\n/g," ");
+const spokenQ=q=>q.replace(/___/g," Lücke ").replace(/_/g," Lücke ").replace(/·/g," mal ").replace(/−/g," minus ").replace(/(\d)\s*:\s*(?=\d)/g,"$1 geteilt durch ").replace(/\n/g," ");
 function voiceOptionsHtml(){const cur=S.settings.voiceDe||"auto";const vs=voicesFor("de").slice().sort((a,b)=>voiceScore(b)-voiceScore(a));
-  const best=bestVoice("de");let o=`<option value="auto"${cur==="auto"?" selected":""}>Automatisch (${window.AUDIO_DE?"Thorsten, sonst ":""}beste Stimme${best?": "+esc(best.name):""})</option>`;
+  const best=bestVoice("de");let o=`<option value="auto"${cur==="auto"?" selected":""}>Automatisch (${window.AUDIO_DE?"Thorsten, sonst ":""}beste Stimme${best?": "+esc(best.name):""})</option>`;liveLoad();
   if(tts)o+=`<option value="claude"${cur==="claude"?" selected":""}>Claude-Stimme</option>`;
   vs.forEach(v=>{o+=`<option value="${esc(v.voiceURI)}"${cur===v.voiceURI?" selected":""}>${esc(v.name)}${voiceQ(v)&&!/premium|erweitert|enhanced/i.test(v.name)?` (${voiceQ(v)})`:""}${voiceScore(v)>=5?" ★":""}</option>`});return o}
 
@@ -592,7 +608,7 @@ function renderQuiz(){const v=view,q=v.qs[v.i];
    <div class="qtext">${esc(q.q)}</div>
    <div class="row"><button class="speak" data-act="readq">${SPK} Vorlesen</button>${q.en?`<button class="speak" data-act="readen">${SPK} Englisch anhören</button>`:""}</div>
    <div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-act="answer" data-i="${i}">${esc(o)}</button>`).join("")}</div></div>
-   <div id="fb"></div>`;clearSheet()}
+   <div id="fb"></div>`;clearSheet();prepSpeech(spokenQ(q.q));{const tip=eselFor(q.topic,q.q+" "+q.a);prepSpeech("Richtig ist: "+spokenQ(q.a)+". "+spokenQ(q.ex)+(tip?" Eselsbrücke: "+tip:""))}}
 function answer(idx){const v=view;if(v.answered)return;v.answered=true;const q=v.qs[v.i];const chosen=q.opts[idx];const ok=chosen===q.a;
   v.results.push(ok);
   document.querySelectorAll(".opt").forEach((b,i)=>{b.disabled=true;if(q.opts[i]===q.a)b.classList.add("ok");else if(i===idx)b.classList.add("bad")});
@@ -701,6 +717,7 @@ function renderParents(){
    <label class="set">Wohlfühl-Ecke anzeigen <input type="checkbox" id="set-wohl"${S.settings.wohl!==false?" checked":""} style="width:24px;height:24px"></label>
    <label class="set">Sprechtempo <select id="set-rate">${[[0.75,"langsam"],[0.9,"normal"],[1.05,"schnell"]].map(([v,l])=>`<option value="${v}"${Math.abs(v-S.settings.rate)<.11?" selected":""}>${l}</option>`).join("")}</select></label>
    <label class="set">Deutsche Stimme <select id="set-voice" style="max-width:100%">${voiceOptionsHtml()}</select></label>
+   ${window.ThorstenTTS&&useClips()?`<p class="muted" style="font-size:.9rem">Thorsten-Stimme: ${ThorstenTTS.ready?"bereit, liest jetzt alles auf Deutsch vor ✓":`wird einmalig aufs Gerät geladen (ca. 90 MB)${window.__tLoad?`, ${window.__tLoad} %`:""}. Bis dahin liest bei Matheaufgaben die Gerätestimme.`}</p>`:""}
    <div class="row"><button class="btn" data-act="voice-test">${SPK.replace('aria-hidden="true"','aria-hidden="true" style="width:18px;height:18px;vertical-align:-3px"')} Hörprobe</button><span class="muted" style="font-size:.85rem">★ = besonders natürlich klingende Stimme</span></div>
    <details><summary style="cursor:pointer;font-weight:700">Klingt die Stimme mechanisch? So holen Sie eine bessere aufs Gerät</summary><div class="muted" style="font-size:.9rem;display:flex;flex-direction:column;gap:6px;margin-top:8px">
     <p><b>iPad/iPhone:</b> Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch → z. B. „Anna (Premium)“ oder „Helena (Erweitert)“ laden. Danach diese Seite neu öffnen und die Stimme hier auswählen.</p>
