@@ -166,6 +166,13 @@ select,input[type=text]{font:inherit;padding:8px 10px;border-radius:10px;border:
 .cp{font-size:calc(var(--sqpx,44px)*.78);pointer-events:none;line-height:1;font-family:"Segoe UI Symbol","Apple Symbols","DejaVu Sans",system-ui,sans-serif;position:relative;z-index:1}
 .cp.w{color:#fff;-webkit-text-stroke:1.6px #4A3F66;paint-order:stroke fill;text-shadow:0 2px 0 rgba(74,63,102,.35)}
 .cp.b{color:#4A3F66;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+.csq.ok::after{background:rgba(46,180,90,.55)}
+.csq.bad::after{background:rgba(235,70,70,.6)}
+.csq.cap.ok::after{background:none;border-color:rgba(46,180,90,.7)}.csq.cap.bad::after{background:none;border-color:rgba(235,70,70,.7)}
+.csq.danger{box-shadow:inset 0 0 0 4px #FF8A3D}
+.csq.can .cp{text-shadow:0 0 6px #FFB800,0 0 12px #FFD54A,0 0 2px #FFB800}
+.csq.can::before{content:"✨";position:absolute;top:2%;right:4%;font-size:calc(var(--sqpx,44px)*.26);line-height:1;pointer-events:none}
+.csq.hint{box-shadow:inset 0 0 0 5px #3E8BFF;background:#D7E8FF}
 .cstar{pointer-events:none;font-size:calc(var(--sqpx,44px)*.55);line-height:1}
 .ch-talk{display:grid;grid-template-columns:84px 1fr;gap:10px;align-items:center}
 .ch-maki svg{width:84px;height:70px;display:block}
@@ -638,6 +645,9 @@ function renderSubject(sid){const s=SUBJECTS.find(x=>x.id===sid);
 /* ================= Schach ================= */
 const CH_GLYPH={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
 const CH_NAME={k:"König",q:"Dame",r:"Turm",b:"Läufer",n:"Springer",p:"Bauer"};
+const CH_DEIN={k:"deinen König",q:"deine Dame",r:"deinen Turm",b:"deinen Läufer",n:"deinen Springer",p:"deinen Bauern"};
+const CH_MIT={k:"deinem König",q:"deiner Dame",r:"deinem Turm",b:"deinem Läufer",n:"deinem Springer",p:"deinem Bauern"};
+const CH_SEIN={k:"seinen König",q:"seine Dame",r:"seinen Turm",b:"seinen Läufer",n:"seinen Springer",p:"seinen Bauern"};
 const CH_VAL={p:100,n:300,b:310,r:500,q:900,k:0};
 const isW=c=>c&&c===c.toUpperCase();
 /* Board: {w,h,sq:[...] (index y*w+x, y=0 top), turn:"w"|"b", full:bool, castle:"KQkq", ep:-1} */
@@ -683,7 +693,13 @@ function chSearch(b,d,a,be){const c=b.turn;const ms=chAllMoves(b,c);if(!ms.lengt
   ms.sort((m1,m2)=>(b.sq[m2[1]]?CH_VAL[b.sq[m2[1]].toLowerCase()]:0)-(b.sq[m1[1]]?CH_VAL[b.sq[m1[1]].toLowerCase()]:0));
   if(c==="w"){let v=-Infinity;for(const m of ms){v=Math.max(v,chSearch(chApply(b,m[0],m[1]),d-1,a,be));a=Math.max(a,v);if(a>=be)break}return v}
   let v=Infinity;for(const m of ms){v=Math.min(v,chSearch(chApply(b,m[0],m[1]),d-1,a,be));be=Math.min(be,v);if(a>=be)break}return v}
-function chAiMove(b,lvl){const ms=chAllMoves(b,b.turn);if(!ms.length)return null;
+function chAttackers(b,i,byColor){const out=[];for(let j=0;j<b.sq.length;j++){const p=b.sq[j];if(p&&chColor(p)===byColor&&chPseudo(b,j,true).includes(i))out.push(j)}return out}
+/* Steht die weiße Figur auf Feld i in Gefahr? (angegriffen und nicht gedeckt, oder von einer billigeren Figur angegriffen) */
+function chDanger(b,i){const p=b.sq[i];if(!p)return false;const c=chColor(p),o=c==="w"?"b":"w";const att=chAttackers(b,i,o);if(!att.length)return false;
+  const t=chCopy(b);t.sq[i]=c==="w"?"p":"P";const def=chAttackers(t,i,c).length>0;const low=Math.min(...att.map(j=>CH_VAL[b.sq[j].toLowerCase()]||0));
+  return !def||low<CH_VAL[p.toLowerCase()]}
+function chHint(b){const ms=chAllMoves(b,"w");let best=null,bv=-Infinity;for(const m of shuffle(ms)){const v=chSearch(chApply(b,m[0],m[1]),1,-Infinity,Infinity);if(v>bv){bv=v;best=m}}return best}
+function chAiMove(b,lvl){if(lvl===0){const ms=chAllMoves(b,b.turn);const safe=ms.filter(m=>!chDanger(chApply(b,m[0],m[1]),m[1]));return Math.random()<.5?chAiMove(b,2):pick(safe.length?safe:ms)}const ms=chAllMoves(b,b.turn);if(!ms.length)return null;
   if(lvl===1){/* Anfänger: meist zufällig, schlägt manchmal */const caps=ms.filter(m=>b.sq[m[1]]);return Math.random()<.4&&caps.length?pick(caps):pick(ms)}
   const d=lvl===2?2:3;let best=null,bv=Infinity;for(const m of shuffle(ms)){const v=chSearch(chApply(b,m[0],m[1]),d-1,-Infinity,Infinity)+(lvl===2?Math.random()*40:Math.random()*8);if(v<bv){bv=v;best=m}}return best}
 /* Lernpfad */
@@ -697,7 +713,7 @@ const CH_UNITS=[
  {id:"schach",n:"Schach geben",ico:"❗",intro:"Schach heißt: Der König wird angegriffen. Finde einen Zug, der dem schwarzen König Schach gibt.",kind:"check",ps:["4k3/8/8/8/8/8/8/R3K3 w - -","4k3/8/8/8/8/8/8/3BK3 w - -","4k3/8/8/7N/8/8/8/4K3 w - -","4k3/8/8/8/8/8/8/3QK3 w - -"]},
  {id:"matt",n:"Matt in 1",ico:"🏆",intro:"Schachmatt heißt: Der König steht im Schach und kann nicht mehr entkommen. Finde den Zug, der Schachmatt setzt!",kind:"mate",ps:["6k1/5ppp/8/8/8/8/8/R5K1 w - -","k7/8/1K6/8/8/8/8/7Q w - -","k7/7R/8/8/8/8/8/K5R1 w - -","6rk/6pp/8/6N1/8/8/8/6K1 w - -","7k/8/6K1/8/8/8/8/1Q6 w - -"]}
 ];
-const CH_LEVELS=[{l:1,n:"Leicht",s:"Maki spielt zum Spaß"},{l:2,n:"Mittel",s:"Maki denkt ein bisschen nach"},{l:3,n:"Schwer",s:"Maki gibt sich richtig Mühe"}];
+const CH_LEVELS=[{l:0,n:"Lern-Partie",s:"Mögliche Züge, Gefahren und Tipps werden gezeigt"},{l:1,n:"Leicht",s:"Maki spielt zum Spaß"},{l:2,n:"Mittel",s:"Maki denkt ein bisschen nach"},{l:3,n:"Schwer",s:"Maki gibt sich richtig Mühe"}];
 function chState(){S.chess=S.chess||{done:{},wins:{},games:0};return S.chess}
 function renderChessHome(){const cs=chState();const firstNew=CH_UNITS.findIndex(u=>(cs.done[u.id]||0)<u.ps.length);
   const st=CH_UNITS.map((u,i)=>{const d=cs.done[u.id]||0,full=d>=u.ps.length,x=PATH_X[i%PATH_X.length];return `<div class="station" style="--x:${x}px">${i===firstNew?`<span class="start-tag">${firstNew===0?"Start":"Weiter"}</span>`:""}
@@ -706,27 +722,29 @@ function renderChessHome(){const cs=chState();const firstNew=CH_UNITS.findIndex(
   app.innerHTML=`${topBar(true)}<div class="unit" style="--uc:#5B8DEF"><span class="badge" style="font-size:1.7rem">♞</span><div><h1>Schach</h1><p>Lerne die Figuren kennen, löse kleine Rätsel und spiel eine Partie gegen Maki.</p></div></div>
   <div class="path">${st}</div>
   <h2>Partie gegen Maki</h2><p class="muted" style="margin-top:-12px">Du spielst Weiß. Gewonnen: ${Object.values(cs.wins).reduce((a,b)=>a+b,0)} von ${cs.games} Partien.</p>
-  <div class="wohl-tiles">${CH_LEVELS.map(L=>`<button class="game" data-act="ch-game" data-id="${L.l}"><span class="e">${["","🌱","🌿","🌳"][L.l]}</span><span class="n">${L.n}</span><span class="s">${L.s}${cs.wins[L.l]?` · ${cs.wins[L.l]}× gewonnen`:""}</span></button>`).join("")}</div>`}
+  <div class="wohl-tiles">${CH_LEVELS.map(L=>`<button class="game" data-act="ch-game" data-id="${L.l}"><span class="e">${["🎓","🌱","🌿","🌳"][L.l]}</span><span class="n">${L.n}</span><span class="s">${L.s}${cs.wins[L.l]?` · ${cs.wins[L.l]}× gewonnen`:""}</span></button>`).join("")}</div>`}
 function chStartUnit(id){const u=CH_UNITS.find(x=>x.id===id);const cs=chState();const start=Math.min(cs.done[id]||0,u.ps.length-1);view={name:"chess",mode:"puz",u,pi:(cs.done[id]||0)>=u.ps.length?0:start,startStars:S.stars};chLoadPuz();speak(u.intro)}
 function chLoadPuz(){const v=view,u=v.u,p=u.ps[v.pi];if(u.kind==="check"||u.kind==="mate"){v.b=chFromFen(p);v.stars=[]}else{const r=chFromRows(p);v.b=r.b;v.stars=r.stars}
   v.sel=null;v.moves=0;v.solved=false;v.msg=u.kind==="stars"?"Sammle alle Sterne ein!":u.kind==="capture"?"Schlage so viele Figuren, wie du kannst!":u.kind==="check"?"Gib dem schwarzen König Schach!":"Setze Schachmatt in einem Zug!";v.last=null;renderChess()}
-function chStartGame(l){const cs=chState();view={name:"chess",mode:"game",lvl:l,b:chFromFen(CH_START),sel:null,hist:[],last:null,over:null,msg:"Du bist dran! Tippe auf eine weiße Figur.",startStars:S.stars};renderChess()}
+function chStartGame(l){const cs=chState();if(l===0)speak("Lern-Partie! Tippe auf eine Figur. Grüne Punkte sind sichere Felder, rote Punkte sind gefährlich. Wenn du nicht weiterweißt, tippe auf Tipp.");view={name:"chess",mode:"game",learn:l===0,lvl:l,b:chFromFen(CH_START),sel:null,hist:[],last:null,over:null,msg:l===0?"Lern-Partie: Tippe auf eine Figur. Grüne Punkte = sicher, rote Punkte = gefährlich. Figuren mit Glitzer können ziehen.":"Du bist dran! Tippe auf eine weiße Figur.",startStars:S.stars};renderChess()}
 function chBoardHtml(){const v=view,b=v.b,legal=v.sel!==null?chLegal(b,v.sel):[];const chk=b.full&&chInCheck(b,b.turn)?chKing(b,b.turn):-1;
+  const L=v.learn&&!v.over&&b.turn==="w";const bad=new Set(),dang=new Set(),can=new Set();
+  if(L){legal.forEach(t=>{if(chDanger(chApply(b,v.sel,t),t))bad.add(t)});b.sq.forEach((p,i)=>{if(p&&isW(p)){if(chDanger(b,i))dang.add(i);if(v.sel===null&&chLegal(b,i).length)can.add(i)}})}
   return `<div class="cboard" style="--cw:${b.w}">${b.sq.map((p,i)=>{const x=i%b.w,y=i/b.w|0,dark=(x+y)%2===1;const mv=legal.includes(i);
-   return `<button class="csq${dark?" d":""}${v.sel===i?" sel":""}${v.last&&v.last.includes(i)?" last":""}${i===chk?" chk":""}${mv?(p?" cap":" mv"):""}" data-act="ch-sq" data-i="${i}" aria-label="${p?(isW(p)?"weißer ":"schwarzer ")+CH_NAME[p.toLowerCase()]:"Feld"}">${p?`<span class="cp ${isW(p)?"w":"b"}">${CH_GLYPH[p.toLowerCase()]}&#xFE0E;</span>`:v.stars&&v.stars.includes(i)?`<span class="cstar">⭐</span>`:""}</button>`}).join("")}</div>`}
+   return `<button class="csq${dark?" d":""}${v.sel===i?" sel":""}${v.last&&v.last.includes(i)?" last":""}${i===chk?" chk":""}${mv?(p?" cap":" mv"):""}${L&&mv?(bad.has(i)?" bad":" ok"):""}${dang.has(i)?" danger":""}${can.has(i)?" can":""}${v.hint&&v.hint.includes(i)?" hint":""}" data-act="ch-sq" data-i="${i}" aria-label="${p?(isW(p)?"weißer ":"schwarzer ")+CH_NAME[p.toLowerCase()]:"Feld"}">${p?`<span class="cp ${isW(p)?"w":"b"}">${CH_GLYPH[p.toLowerCase()]}&#xFE0E;</span>`:v.stars&&v.stars.includes(i)?`<span class="cstar">⭐</span>`:""}</button>`}).join("")}</div>`}
 function renderChess(){const v=view;const isP=v.mode==="puz";
   const head=isP?`<div class="qhead"><button class="btn ghost" data-act="ch-home" aria-label="Zurück">✕</button><div class="pbar"><i style="width:${Math.round(100*(v.pi+(v.solved?1:0))/v.u.ps.length)}%"></i></div><span class="chip st">⭐ <b>${S.stars}</b></span></div>`
-   :`<div class="top"><button class="btn ghost" data-act="ch-home">← Schach</button><span class="spacer"></span><span class="chip">${CH_LEVELS[v.lvl-1].n}</span><span class="chip st">⭐ <b>${S.stars}</b></span></div>`;
+   :`<div class="top"><button class="btn ghost" data-act="ch-home">← Schach</button><span class="spacer"></span><span class="chip">${CH_LEVELS.find(L=>L.l===v.lvl).n}</span><span class="chip st">⭐ <b>${S.stars}</b></span></div>`;
   app.innerHTML=`${head}<div class="card"><div class="ch-talk"><span class="ch-maki">${mascot()}</span><div class="bubble"><b>${esc(isP?v.u.n:"Partie gegen Maki")}</b><br><span id="ch-msg">${esc(v.msg)}</span></div></div>
    ${chBoardHtml()}
    <div class="row" id="ch-btns">${isP?(v.solved?`<span class="spacer"></span><button class="btn primary" data-act="ch-next" id="next">${v.pi+1<v.u.ps.length?"Weiter →":"Fertig!"}</button>`:`<button class="btn ghost" data-act="ch-reset">↺ Nochmal von vorn</button><button class="speak" data-act="ch-say">${SPK} Erklärung</button>`)
-     :(v.over?`<button class="btn primary" data-act="ch-game" data-id="${v.lvl}">Neue Partie</button><button class="btn" data-act="ch-home">Zur Schach-Übersicht</button>`:`<button class="btn ghost" data-act="ch-undo" ${v.hist.length?"":"disabled"}>↶ Zug zurück</button><button class="btn ghost" data-act="ch-resign">Aufgeben</button>`)}</div></div>`;
+     :(v.over?`<button class="btn primary" data-act="ch-game" data-id="${v.lvl}">Neue Partie</button><button class="btn" data-act="ch-home">Zur Schach-Übersicht</button>`:(v.warn?`<button class="btn primary" data-act="ch-undo">↶ Zug zurücknehmen</button><button class="btn" data-act="ch-go">Trotzdem so lassen</button>`:`${v.learn?`<button class="btn primary" data-act="ch-hint" ${v.busy?"disabled":""}>💡 Tipp</button>`:""}<button class="btn ghost" data-act="ch-undo" ${v.hist.length?"":"disabled"}>↶ Zug zurück</button><button class="btn ghost" data-act="ch-resign">Aufgeben</button>`))}</div></div>`;
   chFit();
   if(v.solved||v.over){const n=document.getElementById("next");n&&n.focus({preventScroll:true})}}
 function chFit(){const bd=document.querySelector(".cboard");if(!bd)return;const w=bd.clientWidth/(+getComputedStyle(bd).getPropertyValue("--cw")||8);if(w>0)bd.style.setProperty("--sqpx",w.toFixed(2)+"px")}
 window.addEventListener("resize",()=>{if(view&&view.name==="chess")chFit()});
 function chMsg(t,say){view.msg=t;const el=document.getElementById("ch-msg");if(el)el.textContent=t;if(say)speak(t.replace(/\s*\+\d+ ⭐.*$/,""))}
-function chTap(i){const v=view,b=v.b;if(v.solved||v.over||v.busy)return;const p=b.sq[i];
+function chTap(i){const v=view,b=v.b;if(v.solved||v.over||v.busy||v.warn)return;v.hint=null;const p=b.sq[i];
   if(v.sel!==null&&chLegal(b,v.sel).includes(i))return chMove(v.sel,i);
   if(p&&chColor(p)==="w"){v.sel=v.sel===i?null:i;renderChess();return}
   if(p&&chColor(p)==="b"&&v.sel===null){chMsg(`Das ist eine schwarze Figur: ${CH_NAME[p.toLowerCase()]}. Du spielst mit Weiß.`);return}
@@ -742,7 +760,11 @@ function chMove(from,to){const v=view;const capd=v.b.sq[to];const before=v.b;
       sfx(false);chMsg(u.kind==="mate"&&chk?"Das ist Schach, aber der König kann noch entkommen. Probier einen anderen Zug!":"Fast! Das war noch kein "+(u.kind==="mate"?"Matt":"Schach")+". Probier es nochmal.",true);
       gameTimers.push(setTimeout(()=>{if(view===v){v.b=before;v.last=null;renderChess()}},1100))}
     renderChess();return}
-  sfx(!!capd||true);chAfterMove()}
+  sfx(true);
+  if(v.learn&&!chStatus(v.b).over){const mover=v.b.sq[to];
+    if(chDanger(v.b,to)){v.warn=true;renderChess();chMsg(`Vorsicht! Maki kann ${CH_DEIN[mover.toLowerCase()]} jetzt schlagen. Möchtest du den Zug zurücknehmen?`,true);return}
+    if(capd){v.praise=pick(["Stark! Du hast eine Figur geschlagen.","Raffinierter Zug!","Geschnappt! Super."])}}
+  chAfterMove()}
 function chSolved(t){const v=view,cs=chState();v.solved=true;S.stars++;cs.done[v.u.id]=Math.max(cs.done[v.u.id]||0,v.pi+1);save();sfx(true);renderChess();chMsg(t+" +1 ⭐",true);if(cs.done[v.u.id]===v.u.ps.length&&v.pi+1===v.u.ps.length)confetti()}
 function chNext(){const v=view;v.pi++;if(v.pi>=v.u.ps.length){go({name:"chesshome"});toast(`🏆 ${v.u.n} geschafft!`);return}chLoadPuz()}
 function chEnd(result){const v=view,cs=chState();v.over=result;cs.games++;let t,st=0;
@@ -753,9 +775,10 @@ function chAfterMove(){const v=view;let s=chStatus(v.b);
   if(v.b.turn==="b"){v.busy=true;renderChess();chMsg(s.check?"Schach! Maki muss seinen König retten …":"Maki überlegt …");
     gameTimers.push(setTimeout(()=>{if(view!==v)return;const m=chAiMove(v.b,v.lvl);v.busy=false;if(!m)return;const cap=v.b.sq[m[1]];v.b=chApply(v.b,m[0],m[1]);v.last=m;
       const s2=chStatus(v.b);if(s2.over)return chEnd(s2.mate?"loss":"draw");if(chInsufficient(v.b))return chEnd("draw");
-      renderChess();chMsg(s2.check?"Achtung, Schach! Rette deinen König.":cap?`Maki hat deine Figur (${CH_NAME[cap.toLowerCase()]}) geschlagen. Du bist dran!`:"Du bist dran!",s2.check)},v.lvl===3?150:450))}
+      const pre=v.praise?v.praise+" ":"";v.praise=null;const mv=CH_SEIN[v.b.sq[m[1]].toLowerCase()];
+      renderChess();chMsg(s2.check?"Achtung, Schach! Rette deinen König.":cap?`${pre}Maki hat deine Figur (${CH_NAME[cap.toLowerCase()]}) geschlagen. Du bist dran!`:v.learn?`${pre}Maki hat ${mv} gezogen. Du bist dran!`:"Du bist dran!",s2.check)},v.lvl===3?150:450))}
   else renderChess()}
-function chUndo(){const v=view;if(!v.hist.length||v.busy)return;v.b=v.hist.pop();while(v.b.turn!=="w"&&v.hist.length)v.b=v.hist.pop();v.last=null;v.sel=null;renderChess();chMsg("Zug zurückgenommen. Du bist dran!")}
+function chUndo(){const v=view;if(v.warn){v.warn=false;v.b=v.hist.pop();v.last=null;v.sel=null;renderChess();chMsg("Gute Entscheidung! Such dir einen sichereren Zug.");return}if(!v.hist.length||v.busy)return;v.b=v.hist.pop();while(v.b.turn!=="w"&&v.hist.length)v.b=v.hist.pop();v.last=null;v.sel=null;renderChess();chMsg("Zug zurückgenommen. Du bist dran!")}
 
 const PATH_CHEERS=["Du schaffst das! Such dir eine Station aus.","Jede Station macht dich ein bisschen schlauer!","Ich bin bei jeder Station dabei!","Klein anfangen ist super. Los geht's!"];
 
@@ -1400,6 +1423,8 @@ app.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)re
     case "ch-reset":chLoadPuz();break;
     case "ch-say":speak(view.u.intro);break;
     case "ch-undo":chUndo();break;
+    case "ch-go":if(view.warn){view.warn=false;chAfterMove()}break;
+    case "ch-hint":{const v=view;if(v.busy||v.over||v.warn)break;const m=chHint(v.b);if(!m)break;v.hint=m;v.sel=null;renderChess();chMsg(`Tipp: Probier es mit ${CH_MIT[v.b.sq[m[0]].toLowerCase()]}! Die Figur und ihr Ziel leuchten blau.`,true);break}
     case "ch-resign":if(!view.over&&!view.busy)chEnd("resign");break;
     case "parents":openParents();break;
     case "pin-key":pinKey(b.dataset.k);break;
