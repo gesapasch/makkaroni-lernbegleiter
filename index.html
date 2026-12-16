@@ -274,6 +274,15 @@ h1,h2,h3{font-weight:700;letter-spacing:.005em}
 .tile .tt{background:var(--tc);color:#fff;font-weight:900;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;padding:4px 6px}
 .tile .tv{font-family:var(--font-display);font-size:1.45rem;font-weight:700;padding:10px 4px;color:var(--tc)}
 .tile.gold{--tc:var(--gold-deep)}.tile.green{--tc:var(--ok)}.tile.orange{--tc:var(--fire)}
+.pbar{flex:1;height:16px;border-radius:99px;background:var(--surface-2);overflow:hidden}.pbar i{display:block;height:100%;border-radius:99px;background:var(--ok);box-shadow:inset 0 4px 0 rgba(255,255,255,.35);transition:width .3s}
+.pairs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pcard{min-height:72px;border:2px solid var(--line);border-bottom-width:5px;border-radius:18px;background:var(--surface);display:flex;align-items:center;justify-content:center;gap:10px;padding:10px;font-size:1.15rem;font-weight:800;overflow-wrap:anywhere;transition:transform .08s}
+.pcard:active:not(:disabled){transform:translateY(3px);border-bottom-width:2px}
+.pcard.aud{color:var(--blue)}.pcard.aud svg{width:26px;height:26px;flex:none}.pcard.aud .wave{width:min(110px,58%);height:30px;fill:var(--blue)}
+.pcard.sel{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,var(--surface))}
+.pcard.done{border-color:var(--ok);background:var(--ok-soft);color:var(--ok-deep);opacity:.55;cursor:default}.pcard.done .wave{fill:var(--ok)}
+.pcard.wrong{border-color:var(--bad);background:var(--bad-soft);color:var(--bad-deep)}
+@media (prefers-reduced-motion:no-preference){.pcard.wrong{animation:shake .4s}@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}}
 /* learning path */
 .unit{--uc:var(--blue);background:var(--uc);color:#fff;border-radius:24px;padding:16px 18px;display:flex;gap:14px;align-items:center;box-shadow:0 6px 0 color-mix(in srgb,var(--uc) 70%,#000)}
 .unit h1{color:#fff}.unit p{color:#fff;opacity:.92;font-size:.95rem}
@@ -443,7 +452,8 @@ async function getTts(){if(ttsTried)return tts;ttsTried=true;try{if(window.claud
 /* Gerätestimmen: die natürlichste verfügbare Stimme wählen */
 const hasSynth=()=>{try{return "speechSynthesis" in window}catch(e){return false}};
 function voicesFor(lang){if(!hasSynth())return [];try{return speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().replace("_","-").startsWith(lang))}catch(e){return []}}
-function voiceScore(v){const n=v.name.toLowerCase();let s=0;
+function voiceQ(v){const u=(v.voiceURI||"").toLowerCase()+" "+v.name.toLowerCase();return /premium/.test(u)?"Premium":/enhanced|erweitert|verbessert/.test(u)?"Erweitert":""}
+function voiceScore(v){const n=(v.name+" "+(v.voiceURI||"")).toLowerCase();let s=0;
   if(/premium/.test(n))s+=9; if(/enhanced|erweitert|verbessert/.test(n))s+=8; if(/natural|neural|online/.test(n))s+=8;
   if(/google/.test(n))s+=5; if(/anna|petra|helena|katja|amala|seraphina|marlene/.test(n))s+=1;
   if(/eloquence|grandma|grandpa|oma|opa|rocko|shelley|flo|reed|sandy|eddy|compact|kompakt/.test(n))s-=6;
@@ -468,7 +478,7 @@ const spokenQ=q=>q.replace(/___/g," Lücke ").replace(/_/g," Lücke ").replace(/
 function voiceOptionsHtml(){const cur=S.settings.voiceDe||"auto";const vs=voicesFor("de").slice().sort((a,b)=>voiceScore(b)-voiceScore(a));
   const best=bestVoice("de");let o=`<option value="auto"${cur==="auto"?" selected":""}>Automatisch (beste Stimme${best?": "+esc(best.name):""})</option>`;
   if(tts)o+=`<option value="claude"${cur==="claude"?" selected":""}>Claude-Stimme</option>`;
-  vs.forEach(v=>{o+=`<option value="${esc(v.voiceURI)}"${cur===v.voiceURI?" selected":""}>${esc(v.name)}${voiceScore(v)>=5?" ★":""}</option>`});return o}
+  vs.forEach(v=>{o+=`<option value="${esc(v.voiceURI)}"${cur===v.voiceURI?" selected":""}>${esc(v.name)}${voiceQ(v)&&!/premium|erweitert|enhanced/i.test(v.name)?` (${voiceQ(v)})`:""}${voiceScore(v)>=5?" ★":""}</option>`});return o}
 
 /* ================= Erklären lassen (Claude) ================= */
 let sampleNs=undefined;
@@ -544,7 +554,7 @@ function renderSubject(sid){const s=SUBJECTS.find(x=>x.id===sid);
   const firstNew=s.topics.findIndex(t=>!nodeInfo(t).n);const mi=Math.min(2,s.topics.length-1);
   const stations=s.topics.map((t,i)=>{const inf=nodeInfo(t);const x=PATH_X[i%PATH_X.length];const open=openNode===t.id;
     const ico=inf.master?"🏆":t.diktat?"🎧":t.vocab?"📖":"★";
-    const acts=t.diktat?`<button class="btn primary" data-act="diktat" data-id="${t.id}">🎧 Hör-Diktat starten</button>`:`<button class="btn primary" data-act="quiz" data-id="${t.id}">${t.vocab?"Quiz starten":"Los geht's"}</button>${t.vocab?`<button class="btn" data-act="cards" data-id="${t.id}">Karteikarten</button>`:""}${t.vocab&&t.lang!=="de"?`<button class="btn" data-act="diktat" data-id="${t.id}">🎧 Hör-Diktat</button>`:""}`;
+    const acts=t.diktat?`<button class="btn primary" data-act="diktat" data-id="${t.id}">🎧 Hör-Diktat starten</button>`:`<button class="btn primary" data-act="quiz" data-id="${t.id}">${t.vocab?"Quiz starten":"Los geht's"}</button>${t.vocab?`<button class="btn" data-act="cards" data-id="${t.id}">Karteikarten</button>`:""}${t.vocab&&t.lang!=="de"?`<button class="btn" data-act="pairs" data-id="${t.id}">🔊 Hör-Paare</button><button class="btn" data-act="diktat" data-id="${t.id}">🎧 Hör-Diktat</button>`:""}`;
     return `<div class="station" style="--x:${x}px">${i===firstNew&&!open?`<span class="start-tag">${firstNew===0?"Start":"Neu"}</span>`:""}
      <button class="node${inf.master?" master":""}${open?" open":""}" data-act="node" data-id="${t.id}" aria-expanded="${open}" aria-label="${esc(t.name)}" style="--nc:${s.color};--p:${inf.p}"><span class="in" aria-hidden="true">${ico}</span></button>
      <span class="lbl">${t.name}</span>${inf.n?`<span class="lv">${inf.master?"Gemeistert!":`${inf.acc} % richtig`}</span>`:""}
@@ -1012,6 +1022,35 @@ function renderAlbum(){const open=new Set(friendsOpen().map(f=>f.id));const sel=
   <div class="album">${FRIENDS.map(f=>open.has(f.id)?`<button class="friend${sel&&sel.id===f.id?" sel":""}" data-act="friend" data-id="${f.id}">${FRIEND_ART[f.id]()}<span class="n">${esc(f.n)}</span></button>`
    :`<div class="friend locked">${FRIEND_ART[f.id]()}<span class="n">ab ${f.need} ⭐</span><span class="s">noch ${f.need-S.stars}</span></div>`).join("")}</div>`}
 
+/* ================= Hör-Paare (Englisch zuordnen) ================= */
+const PAIR_BOARDS=3,PAIR_N=4;
+function startPairs(tid){const t=TOPICS[tid];const words=shuffle([...t.vocab.keys()]).slice(0,PAIR_BOARDS*PAIR_N);
+  const boards=[];for(let i=0;i<words.length;i+=PAIR_N){const ids=words.slice(i,i+PAIR_N);if(ids.length<2)break;boards.push(ids)}
+  view={name:"pairs",t,boards,b:0,results:[],noAudio:!!view.noAudio,startStars:S.stars,meta:{title:t.name+": Hör-Paare",subject:t.subject,again:{k:"pairs",id:tid}}};pairsBoard()}
+function pairsBoard(){const v=view,ids=v.boards[v.b];v.left=shuffle(ids.slice());v.right=shuffle(ids.slice());v.selL=null;v.selR=null;v.done=new Set();v.missed=new Set();v.lock=false;renderPairs()}
+function renderPairs(){const v=view,t=v.t;const total=v.boards.reduce((a,b)=>a+b.length,0);const doneN=v.boards.slice(0,v.b).reduce((a,b)=>a+b.length,0)+v.done.size;
+  const wave=`<svg class="wave" viewBox="0 0 120 30" aria-hidden="true">${[3,9,14,6,18,24,12,20,26,16,10,22,8,14,5,3].map((h,i)=>`<rect x="${4+i*7.2}" y="${15-h/2}" width="3.6" height="${h}" rx="1.8"/>`).join("")}</svg>`;
+  app.innerHTML=`<div class="qhead"><button class="btn ghost" data-act="quit" aria-label="Übung beenden">✕</button><div class="pbar"><i style="width:${Math.round(100*doneN/total)}%"></i></div><span class="chip st">⭐ <b>${S.stars}</b></span></div>
+  <div class="card pop"><div class="muted" style="font-weight:800">${esc(t.name)} · Teil ${v.b+1} von ${v.boards.length}</div><h2>Tippe die Paare an</h2>
+   <p class="muted" style="margin-top:-8px">${v.noAudio?"Lies das englische Wort links und finde rechts das deutsche.":"Hör dir links das englische Wort an und tippe rechts das passende deutsche Wort."}</p>
+   <div class="pairs">${v.left.map((id,i)=>{const r=v.right[i];return `
+    <button class="pcard aud${v.done.has(id)?" done":""}${v.selL===id?" sel":""}" data-act="pair-l" data-id="${id}" ${v.done.has(id)?"disabled":""} aria-label="${v.noAudio?esc(t.vocab[id][1]):"Englisches Wort anhören"}">${v.noAudio?`<span class="pw">${esc(t.vocab[id][1])}</span>`:`${SPK}${wave}`}</button>
+    <button class="pcard${v.done.has(r)?" done":""}${v.selR===r?" sel":""}" data-act="pair-r" data-id="${r}" ${v.done.has(r)?"disabled":""}><span class="pw">${esc(t.vocab[r][0])}</span></button>`}).join("")}</div>
+   <div class="row"><button class="btn ghost" data-act="pair-noaudio">${v.noAudio?"🔊 Wieder mit Ton":"🔇 Kann gerade nicht hören"}</button></div>
+   <div id="pair-fb"></div></div>`}
+function pairTap(side,id){const v=view;if(v.lock||v.done.has(id))return;id=+id;
+  if(side==="l"){v.selL=v.selL===id?null:id;if(!v.noAudio&&v.selL!==null)speak(v.t.vocab[id][1],"en")}else v.selR=v.selR===id?null:id;
+  if(v.selL!==null&&v.selR!==null)return pairCheck();renderPairs()}
+function pairCheck(){const v=view,a=v.selL,b=v.selR,ts=S.topics[v.t.id]||(S.topics[v.t.id]={r:0,w:0,last:null});ts.last=dayKey();
+  if(a===b){v.done.add(a);const first=!v.missed.has(a);v.results.push(first);if(first){S.stars++;ts.r++}const key=v.t.id+"#v"+a;if(S.box[key]&&first){S.box[key]++;if(S.box[key]>3)delete S.box[key]}
+    save();sfx(true);v.selL=v.selR=null;renderPairs();
+    if(v.done.size===v.boards[v.b].length){v.lock=true;const last=v.b+1>=v.boards.length;const txt=last?"Alle Paare gefunden!":fill(pick(["Super, {n}! Weiter zum nächsten Teil.","Klasse! Alle Paare gefunden.","Stark! Auf zum nächsten Teil."]));
+      document.getElementById("pair-fb").innerHTML=`<div class="fb ok pop"><div class="big">${esc(txt)}</div><div class="row"><span class="spacer"></span><button class="btn primary" data-act="pair-next" id="next">${last?"Fertig!":"Weiter →"}</button></div></div>`;document.getElementById("next").focus({preventScroll:true})}}
+  else{v.missed.add(a);v.missed.add(b);ts.w++;S.box[v.t.id+"#v"+a]=1;save();sfx(false);v.lock=true;
+    document.querySelectorAll(`.pcard[data-act=pair-l][data-id="${a}"],.pcard[data-act=pair-r][data-id="${b}"]`).forEach(el=>el.classList.add("wrong"));
+    gameTimers.push(setTimeout(()=>{if(view!==v)return;v.selL=v.selR=null;v.lock=false;renderPairs()},800))}}
+function pairNext(){const v=view;v.b++;if(v.b>=v.boards.length)return finish();pairsBoard()}
+
 /* ================= Hör-Diktat ================= */
 function startDiktat(tid){const t=TOPICS[tid];let items;
   if(t.diktat)items=shuffle(t.diktat).slice(0,8).map(x=>({say:x,a:x,lang:"de"}));
@@ -1077,7 +1116,7 @@ app.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)re
     case "sayde":speak(view.t.vocab[view.ids[view.i]][0]);break;
     case "card":cardResult(b.dataset.ok==="1");break;
     case "again":{const m=view.meta;if(m.cards){startCards(m.tid);break}
-      const g=m.again;if(g.k==="diktat"){startDiktat(g.id);break}if(g.k==="quiz"){const t=TOPICS[g.id];startQuiz(buildRound(t),m)}else if(g.k==="mix")startQuiz(buildMix(g.id),m);else startQuiz(buildReview(),m);break}
+      const g=m.again;if(g.k==="diktat"){startDiktat(g.id);break}if(g.k==="pairs"){startPairs(g.id);break}if(g.k==="quiz"){const t=TOPICS[g.id];startQuiz(buildRound(t),m)}else if(g.k==="mix")startQuiz(buildMix(g.id),m);else startQuiz(buildReview(),m);break}
     case "readres":speak(view.speakText);break;
     case "hello":{const m=document.getElementById("hello-msg");speak(`${greet()}, ${S.name}! ${m?m.textContent:""}`);b.classList.remove("wiggle");void b.offsetWidth;b.classList.add("wiggle");break}
     case "voice-test":speak(`Hallo ${S.name}! So klinge ich, wenn ich dir die Aufgaben vorlese. Es war einmal ein kleines Mädchen, das sehr gern lernte.`);break;
@@ -1102,6 +1141,11 @@ app.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)re
     case "d-say":diktatSay(false);break;
     case "d-slow":diktatSay(true);break;
     case "d-next":diktatNext();break;
+    case "pairs":startPairs(id);window.scrollTo({top:0});break;
+    case "pair-l":pairTap("l",id);break;
+    case "pair-r":pairTap("r",id);break;
+    case "pair-next":pairNext();break;
+    case "pair-noaudio":view.noAudio=!view.noAudio;renderPairs();break;
     case "game":startGame(id);break;
     case "gamelocked":{const g=activeGames().find(x=>x.id===id);toast(`Noch ${g.need-S.stars} Sterne, dann ist ${g.n} frei!`);break}
     case "pausepick":go({name:"home"});setTimeout(()=>{const el=document.querySelector(".games");el&&el.scrollIntoView({behavior:"smooth",block:"center"})},50);break;
