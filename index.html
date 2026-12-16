@@ -840,6 +840,7 @@ function answer(idx){const v=view;if(v.answered)return;v.answered=true;const q=v
    <div class="explain" id="ai" hidden></div></div>`;
   document.querySelector(".chip b").textContent=S.stars;
   sfx(ok);fitSheet();
+  if(ok&&v.meta.test)setTimeout(()=>{if(view===v)speak(praise)},250);
   if(ok&&S.settings.autoRead)speak(praise);
   document.getElementById("next").focus({preventScroll:true});
   if(!ok)getSample().then(s=>{const b=document.getElementById("askai");if(b&&!s)b.hidden=true});
