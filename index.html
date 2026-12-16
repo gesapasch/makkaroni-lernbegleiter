@@ -173,6 +173,13 @@ select,input[type=text]{font:inherit;padding:8px 10px;border-radius:10px;border:
 .csq.can .cp{text-shadow:0 0 6px #FFB800,0 0 12px #FFD54A,0 0 2px #FFB800}
 .csq.can::before{content:"✨";position:absolute;top:2%;right:4%;font-size:calc(var(--sqpx,44px)*.26);line-height:1;pointer-events:none}
 .csq.hint{box-shadow:inset 0 0 0 5px #3E8BFF;background:#D7E8FF}
+.cwrap{position:relative}
+.cpromo{position:absolute;left:0;right:0;top:50%;margin:0 auto;transform:translateY(-50%);background:var(--surface);border:3px solid #C8B8F0;border-radius:22px;box-shadow:0 6px 0 #C8B8F0,0 12px 30px rgba(40,30,80,.25);padding:14px 16px;text-align:center;z-index:5;width:min(92%,380px)}
+.cpromo .t{font-family:var(--font-display);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2,inherit)}
+.cpromo .opts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.copt{background:#FFF6E6;border:2px solid #E9DDFB;border-bottom-width:5px;border-radius:16px;padding:8px 2px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;touch-action:manipulation;cursor:pointer}
+.copt:active{transform:translateY(2px);border-bottom-width:3px}
+.copt .cp{font-size:2.6rem;line-height:1}.copt .nm{font-size:.78rem;font-weight:700;color:#4A3F66}
 .cstar{pointer-events:none;font-size:calc(var(--sqpx,44px)*.55);line-height:1}
 .ch-talk{display:grid;grid-template-columns:84px 1fr;gap:10px;align-items:center}
 .ch-maki svg{width:84px;height:70px;display:block}
@@ -674,11 +681,11 @@ function chPseudo(b,i,attackOnly){const p=b.sq[i];if(!p)return [];const c=chColo
 function chAttacked(b,i,byNot){/* is square i attacked by the side that is NOT byNot */for(let j=0;j<b.sq.length;j++){const p=b.sq[j];if(p&&chColor(p)!==byNot&&chPseudo(b,j,true).includes(i))return true}return false}
 function chKing(b,c){return b.sq.findIndex(p=>p===(c==="w"?"K":"k"))}
 function chInCheck(b,c){const k=chKing(b,c);return k>=0&&chAttacked(b,k,c)}
-function chApply(b,from,to){const n=chCopy(b),p=n.sq[from],t=p.toLowerCase(),c=chColor(p);const cap=n.sq[to];
+function chApply(b,from,to,promo){const n=chCopy(b),p=n.sq[from],t=p.toLowerCase(),c=chColor(p);const cap=n.sq[to];
   if(t==="p"&&to===b.ep&&!cap){n.sq[to+(c==="w"?b.w:-b.w)]=null}
   n.sq[to]=p;n.sq[from]=null;n.ep=-1;
   if(t==="p"&&Math.abs(to-from)===2*b.w)n.ep=(to+from)/2;
-  if(t==="p"&&((c==="w"&&to<b.w)||(c==="b"&&to>=b.w*(b.h-1))))n.sq[to]=c==="w"?"Q":"q";
+  if(t==="p"&&((c==="w"&&to<b.w)||(c==="b"&&to>=b.w*(b.h-1))))n.sq[to]=promo?(c==="w"?promo.toUpperCase():promo.toLowerCase()):(c==="w"?"Q":"q");
   if(t==="k"&&b.full&&Math.abs(to-from)===2){const row=(to/b.w|0)*b.w;if(to%b.w===6){n.sq[row+5]=n.sq[row+7];n.sq[row+7]=null}else{n.sq[row+3]=n.sq[row];n.sq[row]=null}}
   if(n.castle){if(t==="k")n.castle=n.castle.replace(c==="w"?/[KQ]/g:/[kq]/g,"");[[63,"K"],[56,"Q"],[7,"k"],[0,"q"]].forEach(([s,f])=>{if(from===s||to===s)n.castle=n.castle.replace(f,"")})}
   n.turn=c==="w"?"b":"w";return n}
@@ -736,7 +743,7 @@ function renderChess(){const v=view;const isP=v.mode==="puz";
   const head=isP?`<div class="qhead"><button class="btn ghost" data-act="ch-home" aria-label="Zurück">✕</button><div class="pbar"><i style="width:${Math.round(100*(v.pi+(v.solved?1:0))/v.u.ps.length)}%"></i></div><span class="chip st">⭐ <b>${S.stars}</b></span></div>`
    :`<div class="top"><button class="btn ghost" data-act="ch-home">← Schach</button><span class="spacer"></span><span class="chip">${CH_LEVELS.find(L=>L.l===v.lvl).n}</span><span class="chip st">⭐ <b>${S.stars}</b></span></div>`;
   app.innerHTML=`${head}<div class="card"><div class="ch-talk"><span class="ch-maki">${mascot()}</span><div class="bubble"><b>${esc(isP?v.u.n:"Partie gegen Maki")}</b><br><span id="ch-msg">${esc(v.msg)}</span></div></div>
-   ${chBoardHtml()}
+   <div class="cwrap">${chBoardHtml()}${v.promo?`<div class="cpromo" role="dialog" aria-label="Bauernumwandlung"><div class="t">Bauernumwandlung</div><div class="muted" style="font-size:.9rem">Wähle eine Figur</div><div class="opts">${["q","r","b","n"].map(k=>`<button class="copt" data-act="ch-promo" data-id="${k}" aria-label="${CH_NAME[k]}"><span class="cp w">${CH_GLYPH[k]}&#xFE0E;</span><span class="nm">${CH_NAME[k]}</span></button>`).join("")}</div><button class="btn ghost" data-act="ch-promo-x" style="margin-top:6px">Abbrechen</button></div>`:""}</div>
    <div class="row" id="ch-btns">${isP?(v.solved?`<span class="spacer"></span><button class="btn primary" data-act="ch-next" id="next">${v.pi+1<v.u.ps.length?"Weiter →":"Fertig!"}</button>`:`<button class="btn ghost" data-act="ch-reset">↺ Nochmal von vorn</button><button class="speak" data-act="ch-say">${SPK} Erklärung</button>`)
      :(v.over?`<button class="btn primary" data-act="ch-game" data-id="${v.lvl}">Neue Partie</button><button class="btn" data-act="ch-home">Zur Schach-Übersicht</button>`:(v.warn?`<button class="btn primary" data-act="ch-undo">↶ Zug zurücknehmen</button><button class="btn" data-act="ch-go">Trotzdem so lassen</button>`:`${v.learn?`<button class="btn primary" data-act="ch-hint" ${v.busy?"disabled":""}>💡 Tipp</button>`:""}<button class="btn ghost" data-act="ch-undo" ${v.hist.length?"":"disabled"}>↶ Zug zurück</button><button class="btn ghost" data-act="ch-resign">Aufgeben</button>`))}</div></div>`;
   chFit();
@@ -744,14 +751,15 @@ function renderChess(){const v=view;const isP=v.mode==="puz";
 function chFit(){const bd=document.querySelector(".cboard");if(!bd)return;const w=bd.clientWidth/(+getComputedStyle(bd).getPropertyValue("--cw")||8);if(w>0)bd.style.setProperty("--sqpx",w.toFixed(2)+"px")}
 window.addEventListener("resize",()=>{if(view&&view.name==="chess")chFit()});
 function chMsg(t,say){view.msg=t;const el=document.getElementById("ch-msg");if(el)el.textContent=t;if(say)speak(t.replace(/\s*\+\d+ ⭐.*$/,""))}
-function chTap(i){const v=view,b=v.b;if(v.solved||v.over||v.busy||v.warn)return;v.hint=null;const p=b.sq[i];
+function chTap(i){const v=view,b=v.b;if(v.solved||v.over||v.busy||v.warn||v.promo)return;v.hint=null;const p=b.sq[i];
   if(v.sel!==null&&chLegal(b,v.sel).includes(i))return chMove(v.sel,i);
   if(p&&chColor(p)==="w"){v.sel=v.sel===i?null:i;renderChess();return}
   if(p&&chColor(p)==="b"&&v.sel===null){chMsg(`Das ist eine schwarze Figur: ${CH_NAME[p.toLowerCase()]}. Du spielst mit Weiß.`);return}
   v.sel=null;renderChess()}
-function chMove(from,to){const v=view;const capd=v.b.sq[to];const before=v.b;
+function chMove(from,to,promo){const v=view;const capd=v.b.sq[to];const before=v.b;
+  if(v.mode==="game"&&v.b.full&&!promo&&v.b.sq[from]==="P"&&to<v.b.w){v.promo=[from,to];v.sel=null;renderChess();chMsg("Dein Bauer ist am Ende angekommen! In welche Figur soll er sich verwandeln?",true);return}
   if(v.mode==="game")v.hist.push(v.b);
-  v.b=chApply(v.b,from,to);if(v.mode==="puz")v.b.turn="w";v.sel=null;v.last=[from,to];v.moves++;
+  v.b=chApply(v.b,from,to,promo);if(promo)v.praise=`Super! Dein Bauer ist jetzt ${promo==="q"?"eine Dame":promo==="r"?"ein Turm":promo==="b"?"ein Läufer":"ein Springer"}.`;if(v.mode==="puz")v.b.turn="w";v.sel=null;v.last=[from,to];v.moves++;
   if(v.mode==="puz"){const u=v.u;
     if(u.kind==="stars"){const k=v.stars.indexOf(to);if(k>=0||capd){if(k>=0)v.stars.splice(k,1);sfx(true)}if(!v.stars.length&&!v.b.sq.some(p=>p&&!isW(p)))return chSolved(v.moves<=2?"Alle Sterne! Raffinierter Weg!":"Alle Sterne eingesammelt!")}
     else if(u.kind==="capture"){if(capd){sfx(true);chMsg(pick(["Raffinierter Zug!","Geschnappt!","Stark geschlagen!"]))}if(!v.b.sq.some(p=>p&&!isW(p)))return chSolved("Alle Figuren geschlagen! Super!")}
@@ -1423,6 +1431,8 @@ app.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)re
     case "ch-reset":chLoadPuz();break;
     case "ch-say":speak(view.u.intro);break;
     case "ch-undo":chUndo();break;
+    case "ch-promo":if(view.promo){const [fr,to]=view.promo;view.promo=null;chMove(fr,to,id)}break;
+    case "ch-promo-x":if(view.promo){view.promo=null;renderChess();chMsg("Okay, such dir einen anderen Zug aus.")}break;
     case "ch-go":if(view.warn){view.warn=false;chAfterMove()}break;
     case "ch-hint":{const v=view;if(v.busy||v.over||v.warn)break;const m=chHint(v.b);if(!m)break;v.hint=m;v.sel=null;renderChess();chMsg(`Tipp: Probier es mit ${CH_MIT[v.b.sq[m[0]].toLowerCase()]}! Die Figur und ihr Ziel leuchten blau.`,true);break}
     case "ch-resign":if(!view.over&&!view.busy)chEnd("resign");break;
