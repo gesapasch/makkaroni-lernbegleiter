@@ -798,19 +798,23 @@ function gState(){S.games=S.games||{};const g=S.games;
   if(!g.slots){g.slots=GAMES.map(x=>x.id);g.wins={};g.asked={};g.needs={};g.retired=[];
     if((g.memDone||0)>=3){g.slots[g.slots.indexOf("memory")]="konzert";g.needs.konzert=(g.memAt||0)+NEW_GAME_STARS;g.asked.memory=true;g.retired.push("memory");g.wins.memory=g.memDone}}
   g.wins=g.wins||{};g.asked=g.asked||{};g.needs=g.needs||{};g.retired=g.retired||[];
+  if(!g.since){g.since={};for(const id of g.slots)g.since[id]=g.asked[id]?0:Math.min(g.wins[id]||0,WIN_ROUNDS)}
   if(!g.catchMig){g.catchMig=1;if(g.slots.includes("catch")&&!g.asked.catch){g.wins.catch=Math.max(g.wins.catch||0,WIN_ROUNDS);if(!g.pending)g.pending="catch"}}
   return g}
 function activeGames(){const g=gState();return g.slots.filter(id=>ALL_GAMES[id]).map(id=>({...ALL_GAMES[id],need:ALL_GAMES[id].need??(g.needs[id]||0)}))}
-function nextNewGame(){const g=gState();return NEW_GAMES.find(x=>!g.slots.includes(x.id)&&!g.retired.includes(x.id))}
+function nextNewGame(){const g=gState();const fresh=NEW_GAMES.find(x=>!g.slots.includes(x.id)&&!g.retired.includes(x.id));if(fresh)return fresh;
+  const back=g.retired.find(id=>!g.slots.includes(id)&&ALL_GAMES[id]);return back?ALL_GAMES[back]:null}
 function askHtml(){const g=gState();const id=g.pending;if(!id||!ALL_GAMES[id]||!nextNewGame())return "";const n=ALL_GAMES[id].n;
-  return `<div class="fb ok pop g-ask"><div class="big">🏆 Du hast ${esc(n)} schon ${WIN_ROUNDS}-mal geschafft!</div><p>Ein neues Spiel wartet auf dich. Was möchtest du?</p>
-  <div class="g-ask-btns"><button class="btn primary" data-act="g-choice" data-id="swap">🔄 ${esc(n)} gegen ein neues Spiel tauschen</button><button class="btn primary" data-act="g-choice" data-id="add">➕ ${esc(n)} behalten und ein neues Spiel dazu</button></div></div>`}
-function gameWin(id){const g=gState();g.wins[id]=(g.wins[id]||0)+1;if(g.wins[id]>=WIN_ROUNDS&&!g.asked[id]&&!g.pending&&nextNewGame())g.pending=id;save();
+  return `<div class="fb ok pop g-ask"><div class="big">🏆 Du hast ${esc(n)} schon ${WIN_ROUNDS}-mal geschafft!</div><p>${g.retired.includes(nextNewGame().id)?`${esc(nextNewGame().n)} würde gern zurückkommen.`:"Ein neues Spiel wartet auf dich."} Was möchtest du?</p>
+  <div class="g-ask-btns"><button class="btn primary" data-act="g-choice" data-id="swap">🔄 ${esc(n)} gegen ${esc(nextNewGame().n)} tauschen</button><button class="btn primary" data-act="g-choice" data-id="add">➕ ${esc(n)} behalten und ${esc(nextNewGame().n)} dazu</button><button class="btn" data-act="g-choice" data-id="keep">👍 ${esc(n)} behalten, sonst nichts ändern</button></div></div>`}
+function gameWin(id){const g=gState();g.wins[id]=(g.wins[id]||0)+1;g.since=g.since||{};g.since[id]=(g.since[id]||0)+1;if(g.since[id]>=WIN_ROUNDS&&!g.pending&&nextNewGame())g.pending=id;save();
   const el=document.getElementById("g-ask");if(el&&g.pending===id)el.innerHTML=askHtml()}
 function gameChoose(mode){const g=gState();const old=g.pending,nw=nextNewGame();if(!old||!nw)return;
-  g.needs[nw.id]=S.stars+NEW_GAME_STARS;g.asked[old]=true;g.pending=null;
+  g.since=g.since||{};g.since[old]=0;g.asked[old]=true;g.pending=null;
+  if(mode==="keep"){save();const t=`Alles klar, ${ALL_GAMES[old].n} bleibt!`;if(view.name==="game")document.querySelectorAll(".g-ask").forEach(el=>el.outerHTML=`<div class="fb ok pop"><div class="big">👍 ${esc(t)}</div></div>`);else{render();toast(t)}speak(t);return}
+  const back=g.retired.includes(nw.id);g.needs[nw.id]=S.stars+NEW_GAME_STARS;g.retired=g.retired.filter(x=>x!==nw.id);
   if(mode==="swap"){g.slots[g.slots.indexOf(old)]=nw.id;g.retired.push(old)}else g.slots.push(nw.id);save();
-  const txt=`${mode==="swap"?`${ALL_GAMES[old].n} macht jetzt Pause.`:`${ALL_GAMES[old].n} bleibt.`} Neu in der Pausen-Ecke: ${nw.n}! Sammle noch ${NEW_GAME_STARS} Sterne, dann ist es frei.`;
+  const txt=`${mode==="swap"?`${ALL_GAMES[old].n} macht jetzt Pause.`:`${ALL_GAMES[old].n} bleibt.`} ${back?"Wieder da":"Neu in der Pausen-Ecke"}: ${nw.n}! Sammle noch ${NEW_GAME_STARS} Sterne, dann ist es frei.`;
   if(view.name==="game")document.querySelectorAll(".g-ask").forEach(el=>el.outerHTML=`<div class="fb ok pop"><div class="big">${nw.e} ${esc(txt)}</div></div>`);else{render();toast(`${nw.e} ${txt}`)}speak(txt)}
 
 /* Nudel-Konzert (Töne merken und nachspielen) */
@@ -835,7 +839,7 @@ function kPress(i){const k=view.k;if(!k||!k.on||k.busy)return;kLight(i,300);
   if(k.pos===k.seq.length){k.busy=true;kStatus("Richtig! 🎉");gameTimers.push(setTimeout(kNext,900))}}
 function kEnd(){const k=view.k;k.on=false;stopGame();const sc=k.seq.length-1;S.games=S.games||{};const rec=sc>(S.games.konzertBest||0);if(rec){S.games.konzertBest=sc;save()}
   const txt=sc<=0?"Ups, das war ein anderer Ton. Probier's gleich nochmal!":rec?`Neuer Rekord: ${sc} Töne gemerkt!`:`Super, ${sc} Töne hast du dir gemerkt!`;
-  kStatus("Fertig");document.getElementById("k-end").innerHTML=`<div class="fb ok pop"><div class="big">${esc(txt)}</div><div class="row"><button class="btn primary" data-act="k-start">Nochmal</button><button class="btn" data-act="home">Weiter lernen</button></div></div>`;if(rec&&sc>0)confetti();speak(txt);if(sc>=3)gameWin("konzert")}
+  kStatus("Fertig");document.getElementById("k-end").innerHTML=`<div class="fb ok pop"><div class="big">${esc(txt)}</div><div class="row"><button class="btn primary" data-act="k-start">Nochmal</button><button class="btn" data-act="home">Weiter lernen</button></div></div>`;if(rec&&sc>0)confetti();speak(txt);if(sc>=1)gameWin("konzert")}
 
 /* Wo ist Maki? (Hütchenspiel) */
 function cup(){return `<svg viewBox="0 0 120 100" aria-hidden="true"><path d="M24 92 L36 22 Q60 6 84 22 L96 92 Z" fill="#C9E7FF" stroke="#84BDEB" stroke-width="3" stroke-linejoin="round"/><ellipse cx="60" cy="92" rx="38" ry="6" fill="#84BDEB"/>${gloss(44,36,4,14,15)}${nFace(60,58,.8)}</svg>`}
