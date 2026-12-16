@@ -156,17 +156,17 @@ select,input[type=text]{font:inherit;padding:8px 10px;border-radius:10px;border:
 .game .e-svg svg{width:64px;height:54px;display:block}.mut-tiger svg{width:120px;height:100px;display:block}.game .n{font-family:var(--font-display);font-weight:600}.game .s{font-size:.82rem;color:var(--muted)}
 .game.locked{opacity:.6;border-style:dashed}
 .cboard{display:grid;grid-template-columns:repeat(var(--cw),1fr);width:min(100%,440px);margin:0 auto;border-radius:16px;overflow:hidden;border:3px solid #C8B8F0;container-type:inline-size;box-shadow:0 5px 0 #C8B8F0}
-.csq{aspect-ratio:1;border:0;padding:0;background:#FFF6E6;display:grid;place-items:center;position:relative;min-width:0}
+.csq{aspect-ratio:1;height:var(--sqpx,auto);touch-action:manipulation;-webkit-user-select:none;user-select:none;cursor:pointer;-webkit-tap-highlight-color:transparent;border:0;padding:0;background:#FFF6E6;display:grid;place-items:center;position:relative;min-width:0}
 .csq.d{background:#E9DDFB}
 .csq.last{background:#FFE7A0}.csq.d.last{background:#F3D77D}
 .csq.sel{background:#BDE3FF!important}
 .csq.chk{background:#FFB3B3!important}
 .csq.mv::after{content:"";width:28%;height:28%;border-radius:50%;background:rgba(80,90,160,.28)}
 .csq.cap::after{content:"";position:absolute;inset:6%;border-radius:50%;border:4px solid rgba(255,90,90,.55)}
-.cp{font-size:calc(78cqw / var(--cw));line-height:1;font-family:"Segoe UI Symbol","Apple Symbols","DejaVu Sans",system-ui,sans-serif;position:relative;z-index:1}
+.cp{font-size:calc(var(--sqpx,44px)*.78);pointer-events:none;line-height:1;font-family:"Segoe UI Symbol","Apple Symbols","DejaVu Sans",system-ui,sans-serif;position:relative;z-index:1}
 .cp.w{color:#fff;-webkit-text-stroke:1.6px #4A3F66;paint-order:stroke fill;text-shadow:0 2px 0 rgba(74,63,102,.35)}
 .cp.b{color:#4A3F66;text-shadow:0 2px 0 rgba(0,0,0,.18)}
-.cstar{font-size:calc(55cqw / var(--cw));line-height:1}
+.cstar{pointer-events:none;font-size:calc(var(--sqpx,44px)*.55);line-height:1}
 .ch-talk{display:grid;grid-template-columns:84px 1fr;gap:10px;align-items:center}
 .ch-maki svg{width:84px;height:70px;display:block}
 .ch-talk .bubble{background:var(--surface-2)}
@@ -502,7 +502,9 @@ function ttsNorm(x){return x.replace(/(\d)\s*(km²|cm²|m²|km|cm|mm|kg|ml|min|c
   .replace(/(\d)\s*[·×]\s*(?=\d)/g,"$1 mal ").replace(/(\d)\s*:\s*(?=\d)/g,"$1 geteilt durch ").replace(/(\d)\s*\+\s*(?=\d)/g,"$1 plus ").replace(/(\d)\s*[−-]\s*(?=\d)/g,"$1 minus ")
   .replace(/=\s*\?/g,"gleich wie viel?").replace(/=/g," gleich ").replace(/%/g," Prozent").replace(/z\.\s?B\./g,"zum Beispiel").replace(/\s+/g," ").trim()}
 const liveCache=new Map();let liveQ=Promise.resolve(),liveLoading=false,speakTok=0;
-function liveOn(){return useClips()&&window.ThorstenTTS&&("caches" in window||true)}
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+/* Auf iPad/iPhone ist die Live-Stimme zu schwer für Safari (blockiert die App), dort: fertige Aufnahmen + Gerätestimme */
+function liveOn(){return useClips()&&!!window.ThorstenTTS&&!IOS}
 function liveLoad(){if(!liveOn()||liveLoading||ThorstenTTS.ready)return;liveLoading=true;ThorstenTTS.load((a,b)=>{window.__tLoad=b?Math.round(100*a/b):0}).then(()=>{liveLoading=false;if(view&&view.name==="parents")renderParents()},()=>{liveLoading=false})}
 function liveWav(text){const k=text;if(liveCache.has(k))return liveCache.get(k);
   const p=liveQ=liveQ.then(()=>ThorstenTTS.wav(ttsNorm(text),1)).then(b=>URL.createObjectURL(b));p.catch(()=>liveCache.delete(k));liveCache.set(k,p);
@@ -510,9 +512,18 @@ function liveWav(text){const k=text;if(liveCache.has(k))return liveCache.get(k);
 function prepSpeech(text){if(!liveOn()||!ThorstenTTS.ready)return;text=String(text).replace(/[„“"»«]/g,"").replace(/…/g,".").replace(/→/g," wird zu ").replace(/\s+/g," ").trim();if(!text||(window.AUDIO_DE&&AUDIO_DE.has(hashTxt(text))))return;liveWav(text)}
 async function playLive(text,mul,tok){if(!liveOn())return false;if(!ThorstenTTS.ready){liveLoad();return false}
   try{const u=await liveWav(text);if(tok!==speakTok)return true;clipEl=clipEl||new Audio();clipEl.src=u;clipEl.playbackRate=Math.max(.6,Math.min(1.4,((S.settings.rate||0.9)/0.9)*mul));if(hasSynth())speechSynthesis.cancel();await clipEl.play();return true}catch(e){return false}}
+function unlockAudio(){["touchend","click","keydown"].forEach(e=>document.removeEventListener(e,unlockAudio,true));
+  try{if(hasSynth()){const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}}catch(e){}
+  try{if(window.AUDIO_DE){clipEl=clipEl||new Audio();clipEl.muted=true;clipEl.src="audio/de/"+[...AUDIO_DE][0]+".mp3";const p=clipEl.play();const done=()=>{try{clipEl.pause()}catch(e){}clipEl.muted=false};p&&p.then?p.then(done,done):done()}}catch(e){}}
+["touchend","click","keydown"].forEach(e=>document.addEventListener(e,unlockAudio,true));
 async function speak(text,lang="de",mul=1){const tok=++speakTok;
   text=String(text).replace(/[„“"»«]/g,"").replace(/…/g,".").replace(/→/g," wird zu ").replace(/\s+/g," ").trim();
-  stopClip();if(lang==="de"&&(await playClip(text,mul)||await playLive(text,mul,tok)))return;if(tok!==speakTok)return;
+  stopClip();
+  if(lang==="de"&&useClips()&&AUDIO_DE.has(hashTxt(text))){/* sofort im Tipp starten, sonst Gerätestimme */
+    const ok=await Promise.race([playClip(text,mul),new Promise(r=>setTimeout(()=>r(false),2500))]);if(ok||tok!==speakTok)return;stopClip()}
+  else if(lang==="de"&&liveOn()&&ThorstenTTS.ready&&await playLive(text,mul,tok))return;
+  else if(lang==="de")liveLoad();
+  if(tok!==speakTok)return;
   const t=await useClaudeVoice(lang);
   if(t){try{await t.speak(text,{language:lang==="en"?"en":"de",rate:Math.max(.7,Math.min(1.5,(S.settings.rate||0.9)*mul))});return}catch(e){if(e&&(e.code==="not_granted"))tts=null;if(e&&(e.code==="viewer_stopped"||e.code==="busy"))return}}
   if(!browserSpeak(text,lang,mul))toast("Vorlesen klappt auf diesem Gerät leider nicht.");
@@ -710,8 +721,11 @@ function renderChess(){const v=view;const isP=v.mode==="puz";
    ${chBoardHtml()}
    <div class="row" id="ch-btns">${isP?(v.solved?`<span class="spacer"></span><button class="btn primary" data-act="ch-next" id="next">${v.pi+1<v.u.ps.length?"Weiter →":"Fertig!"}</button>`:`<button class="btn ghost" data-act="ch-reset">↺ Nochmal von vorn</button><button class="speak" data-act="ch-say">${SPK} Erklärung</button>`)
      :(v.over?`<button class="btn primary" data-act="ch-game" data-id="${v.lvl}">Neue Partie</button><button class="btn" data-act="ch-home">Zur Schach-Übersicht</button>`:`<button class="btn ghost" data-act="ch-undo" ${v.hist.length?"":"disabled"}>↶ Zug zurück</button><button class="btn ghost" data-act="ch-resign">Aufgeben</button>`)}</div></div>`;
+  chFit();
   if(v.solved||v.over){const n=document.getElementById("next");n&&n.focus({preventScroll:true})}}
-function chMsg(t,say){view.msg=t;const el=document.getElementById("ch-msg");if(el)el.textContent=t;if(say)speak(t)}
+function chFit(){const bd=document.querySelector(".cboard");if(!bd)return;const w=bd.clientWidth/(+getComputedStyle(bd).getPropertyValue("--cw")||8);if(w>0)bd.style.setProperty("--sqpx",w.toFixed(2)+"px")}
+window.addEventListener("resize",()=>{if(view&&view.name==="chess")chFit()});
+function chMsg(t,say){view.msg=t;const el=document.getElementById("ch-msg");if(el)el.textContent=t;if(say)speak(t.replace(/\s*\+\d+ ⭐.*$/,""))}
 function chTap(i){const v=view,b=v.b;if(v.solved||v.over||v.busy)return;const p=b.sq[i];
   if(v.sel!==null&&chLegal(b,v.sel).includes(i))return chMove(v.sel,i);
   if(p&&chColor(p)==="w"){v.sel=v.sel===i?null:i;renderChess();return}
@@ -732,7 +746,7 @@ function chMove(from,to){const v=view;const capd=v.b.sq[to];const before=v.b;
 function chSolved(t){const v=view,cs=chState();v.solved=true;S.stars++;cs.done[v.u.id]=Math.max(cs.done[v.u.id]||0,v.pi+1);save();sfx(true);renderChess();chMsg(t+" +1 ⭐",true);if(cs.done[v.u.id]===v.u.ps.length&&v.pi+1===v.u.ps.length)confetti()}
 function chNext(){const v=view;v.pi++;if(v.pi>=v.u.ps.length){go({name:"chesshome"});toast(`🏆 ${v.u.n} geschafft!`);return}chLoadPuz()}
 function chEnd(result){const v=view,cs=chState();v.over=result;cs.games++;let t,st=0;
-  if(result==="win"){cs.wins[v.lvl]=(cs.wins[v.lvl]||0)+1;st=5;t="Schachmatt! Du hast gewonnen! Wahnsinn! +5 ⭐";confetti()}else if(result==="draw"){st=2;t="Unentschieden! Gut gespielt. +2 ⭐"}else{st=1;t=result==="resign"?"Okay, neue Partie, neues Glück! Für's Mitspielen +1 ⭐":"Maki hat diesmal gewonnen. Toll gekämpft! +1 ⭐"}
+  if(result==="win"){cs.wins[v.lvl]=(cs.wins[v.lvl]||0)+1;st=5;t="Schachmatt! Du hast gewonnen! Wahnsinn! +5 ⭐";confetti()}else if(result==="draw"){st=2;t="Unentschieden! Gut gespielt. +2 ⭐"}else{st=1;t=result==="resign"?"Okay, neue Partie, neues Glück! +1 ⭐ fürs Mitspielen":"Maki hat diesmal gewonnen. Toll gekämpft! +1 ⭐"}
   S.stars+=st;save();renderChess();chMsg(t,true)}
 function chAfterMove(){const v=view;let s=chStatus(v.b);
   if(s.over)return chEnd(s.mate?(v.b.turn==="b"?"win":"loss"):"draw");if(chInsufficient(v.b))return chEnd("draw");
@@ -871,7 +885,7 @@ function renderParents(){
    <label class="set">Wohlfühl-Ecke anzeigen <input type="checkbox" id="set-wohl"${S.settings.wohl!==false?" checked":""} style="width:24px;height:24px"></label>
    <label class="set">Sprechtempo <select id="set-rate">${[[0.75,"langsam"],[0.9,"normal"],[1.05,"schnell"]].map(([v,l])=>`<option value="${v}"${Math.abs(v-S.settings.rate)<.11?" selected":""}>${l}</option>`).join("")}</select></label>
    <label class="set">Deutsche Stimme <select id="set-voice" style="max-width:100%">${voiceOptionsHtml()}</select></label>
-   ${window.ThorstenTTS&&useClips()?`<p class="muted" style="font-size:.9rem">Thorsten-Stimme: ${ThorstenTTS.ready?"bereit, liest jetzt alles auf Deutsch vor ✓":`wird einmalig aufs Gerät geladen (ca. 90 MB)${window.__tLoad?`, ${window.__tLoad} %`:""}. Bis dahin liest bei Matheaufgaben die Gerätestimme.`}</p>`:""}
+   ${liveOn()?`<p class="muted" style="font-size:.9rem">Thorsten-Stimme: ${ThorstenTTS.ready?"bereit, liest jetzt alles auf Deutsch vor ✓":`wird einmalig aufs Gerät geladen (ca. 90 MB)${window.__tLoad?`, ${window.__tLoad} %`:""}. Bis dahin liest bei Matheaufgaben die Gerätestimme.`}</p>`:""}
    <div class="row"><button class="btn" data-act="voice-test">${SPK.replace('aria-hidden="true"','aria-hidden="true" style="width:18px;height:18px;vertical-align:-3px"')} Hörprobe</button><span class="muted" style="font-size:.85rem">★ = besonders natürlich klingende Stimme</span></div>
    <details><summary style="cursor:pointer;font-weight:700">Klingt die Stimme mechanisch? So holen Sie eine bessere aufs Gerät</summary><div class="muted" style="font-size:.9rem;display:flex;flex-direction:column;gap:6px;margin-top:8px">
     <p><b>iPad/iPhone:</b> Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch → z. B. „Anna (Premium)“ oder „Helena (Erweitert)“ laden. Danach diese Seite neu öffnen und die Stimme hier auswählen.</p>
