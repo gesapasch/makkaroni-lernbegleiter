@@ -343,6 +343,7 @@ h1,h2,h3{font-weight:700;letter-spacing:.005em}
 <canvas id="confetti" hidden></canvas>
 
 <script src="inhalte.js"></script>
+<script src="audio/de/index.js" onerror="window.AUDIO_DE=null"></script>
 <script>
 "use strict";
 /* ================= INHALTE (Klasse 5, Regionale Schule MV) ================= */
@@ -468,15 +469,24 @@ function browserSpeak(text,lang,mul=1){try{if(!hasSynth())return false;speechSyn
 async function useClaudeVoice(lang){const t=await getTts();if(!t)return null;
   if(lang==="en")return t; const want=S.settings.voiceDe||"auto";
   if(want==="claude")return t; if(want!=="auto")return null; return goodDeviceDe()?null:t}
+/* Aufgenommene Stimme (Thorsten) für feste deutsche Texte, sonst Gerätestimme */
+function hashTxt(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,"0")}
+let clipEl=null;
+function useClips(){const w=S.settings.voiceDe||"auto";return !!(window.AUDIO_DE&&(w==="auto"||w==="clips"))}
+function stopClip(){if(clipEl){try{clipEl.pause()}catch(e){}}}
+function playClip(text,mul){const k=hashTxt(text);if(!useClips()||!AUDIO_DE.has(k))return Promise.resolve(false);
+  try{clipEl=clipEl||new Audio();clipEl.src="audio/de/"+k+".mp3";clipEl.playbackRate=Math.max(.6,Math.min(1.4,((S.settings.rate||0.9)/0.9)*mul));
+    if(hasSynth())speechSynthesis.cancel();return clipEl.play().then(()=>true,()=>false)}catch(e){return Promise.resolve(false)}}
 async function speak(text,lang="de",mul=1){
   text=String(text).replace(/[„“"»«]/g,"").replace(/…/g,".").replace(/→/g," wird zu ").replace(/\s+/g," ").trim();
+  stopClip();if(lang==="de"&&await playClip(text,mul))return;
   const t=await useClaudeVoice(lang);
   if(t){try{await t.speak(text,{language:lang==="en"?"en":"de",rate:Math.max(.7,Math.min(1.5,(S.settings.rate||0.9)*mul))});return}catch(e){if(e&&(e.code==="not_granted"))tts=null;if(e&&(e.code==="viewer_stopped"||e.code==="busy"))return}}
   if(!browserSpeak(text,lang,mul))toast("Vorlesen klappt auf diesem Gerät leider nicht.");
 }
 const spokenQ=q=>q.replace(/___/g," Lücke ").replace(/_/g," Lücke ").replace(/·/g," mal ").replace(/−/g," minus ").replace(/:\s(?=\d)/g," geteilt durch ").replace(/\n/g," ");
 function voiceOptionsHtml(){const cur=S.settings.voiceDe||"auto";const vs=voicesFor("de").slice().sort((a,b)=>voiceScore(b)-voiceScore(a));
-  const best=bestVoice("de");let o=`<option value="auto"${cur==="auto"?" selected":""}>Automatisch (beste Stimme${best?": "+esc(best.name):""})</option>`;
+  const best=bestVoice("de");let o=`<option value="auto"${cur==="auto"?" selected":""}>Automatisch (${window.AUDIO_DE?"Thorsten, sonst ":""}beste Stimme${best?": "+esc(best.name):""})</option>`;
   if(tts)o+=`<option value="claude"${cur==="claude"?" selected":""}>Claude-Stimme</option>`;
   vs.forEach(v=>{o+=`<option value="${esc(v.voiceURI)}"${cur===v.voiceURI?" selected":""}>${esc(v.name)}${voiceQ(v)&&!/premium|erweitert|enhanced/i.test(v.name)?` (${voiceQ(v)})`:""}${voiceScore(v)>=5?" ★":""}</option>`});return o}
 
