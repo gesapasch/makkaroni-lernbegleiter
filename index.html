@@ -531,9 +531,27 @@ const STICKERS=[
  {id:"deutsch",e:"📚",n:"Wort-Zauberin",s:"5 Runden Deutsch",t:s=>(s.subj.deutsch||0)>=5},
  {id:"sach",e:"🌍",n:"Welt-Entdeckerin",s:"5 Runden Sachfächer",t:s=>(s.subj.sach||0)>=5},
  {id:"review",e:"🦊",n:"Schlauer Fuchs",s:"3-mal die Wiederholungskiste geübt",t:s=>s.reviews>=3},
- {id:"perfect5",e:"💎",n:"Diamant",s:"5 fehlerfreie Runden",t:s=>s.perfect>=5}
+ {id:"perfect5",e:"💎",n:"Diamant",s:"5 fehlerfreie Runden",t:s=>s.perfect>=5},
+ {id:"rounds10",e:"🐝",n:"Fleißige Biene",s:"10 Lernrunden",t:s=>s.rounds>=10},
+ {id:"rounds25",e:"🐢",n:"Dranbleiberin",s:"25 Lernrunden",t:s=>s.rounds>=25},
+ {id:"rounds50",e:"🚀",n:"Lern-Rakete",s:"50 Lernrunden",t:s=>s.rounds>=50},
+ {id:"rounds100",e:"💯",n:"Hundert-Heldin",s:"100 Lernrunden",t:s=>s.rounds>=100},
+ {id:"days10",e:"📅",n:"Zehn Lerntage",s:"An 10 Tagen gelernt",t:s=>Object.keys(s.days).length>=10},
+ {id:"days30",e:"🗓️",n:"Monats-Star",s:"An 30 Tagen gelernt",t:s=>Object.keys(s.days).length>=30},
+ {id:"streak14",e:"🌈",n:"Regenbogen-Serie",s:"14 Lerntage hintereinander",t:s=>s.streak>=14},
+ {id:"stars350",e:"🦄",n:"Einhorn-Glitzer",s:"350 Sterne gesammelt",t:s=>s.stars>=350},
+ {id:"stars500",e:"🏰",n:"Sternen-Schloss",s:"500 Sterne gesammelt",t:s=>s.stars>=500},
+ {id:"stars1000",e:"🌌",n:"Galaxie",s:"1000 Sterne gesammelt",t:s=>s.stars>=1000},
+ {id:"mathe15",e:"📐",n:"Mathe-Meisterin",s:"15 Runden Mathe",t:s=>(s.subj.mathe||0)>=15},
+ {id:"englisch15",e:"💬",n:"Englisch-Profi",s:"15 Runden Englisch",t:s=>(s.subj.englisch||0)>=15},
+ {id:"deutsch15",e:"✒️",n:"Schreib-Profi",s:"15 Runden Deutsch",t:s=>(s.subj.deutsch||0)>=15},
+ {id:"sach15",e:"🔭",n:"Forscherin",s:"15 Runden Sachfächer",t:s=>(s.subj.sach||0)>=15},
+ {id:"perfect10",e:"🏆",n:"Pokal-Sammlerin",s:"10 fehlerfreie Runden",t:s=>s.perfect>=10},
+ {id:"review10",e:"🦉",n:"Weise Eule",s:"10-mal die Wiederholungskiste geübt",t:s=>s.reviews>=10},
+ {id:"master3",e:"🎖️",n:"Stations-Meisterin",s:"3 Stationen gemeistert",t:s=>Object.values(TOPICS).filter(t=>{const x=s.topics[t.id];return x&&x.r>=15&&x.r/(x.r+x.w)>=.8}).length>=3},
+ {id:"family",e:"🍜",n:"Nudel-Familie",s:"Alle Nudel-Freunde gefunden",t:s=>typeof FRIENDS!=="undefined"&&FRIENDS.every(f=>s.stars>=f.need)}
 ];
-const earned=()=>STICKERS.filter(x=>x.t(S)).map(x=>x.id);
+const earned=()=>{S.stk=S.stk||[];let ch=false;for(const x of STICKERS){if(!S.stk.includes(x.id)){let ok=false;try{ok=x.t(S)}catch(e){}if(ok){S.stk.push(x.id);ch=true}}}if(ch)try{save()}catch(e){}return S.stk.filter(id=>STICKERS.some(x=>x.id===id))};
 
 /* ================= Woche ================= */
 const WD=["So","Mo","Di","Mi","Do","Fr","Sa"];
@@ -1042,8 +1060,36 @@ const FRIENDS=[
  {id:"stern",n:"Stella Sternchen",need:250,x:"Du leuchtest, auch an grauen Tagen."},
  {id:"buchstabe",n:"Alfi Buchstabe",need:320,x:"Jeder Buchstabe zählt, und du zählst am meisten!"},
  {id:"gnocchi",n:"Gnocco",need:400,x:"Gemütlich ist auch okay. Hauptsache, du bleibst dran."},
- {id:"lasagne",n:"Lasse Lasagne",need:500,x:"Schicht für Schicht wirst du ein echter Profi!"}
+ {id:"lasagne",n:"Lasse Lasagne",need:500,x:"Schicht für Schicht wirst du ein echter Profi!"},
+ {id:"rigatoni",n:"Rigo Rigatoni",need:600,x:"Mit Rillen hält die Soße besser, und mit Übung das Wissen!"},
+ {id:"orecchiette",n:"Ori Orecchiette",need:700,x:"Ich bin ganz Ohr: Erzähl mir, was du heute gelernt hast!"},
+ {id:"tomate",n:"Toni Tomate",need:800,x:"Ohne dich wäre die Soße nur halb so gut. Du bist wichtig!"},
+ {id:"basilikum",n:"Basi Basilikum",need:900,x:"Ein bisschen grün hinter den Ohren? Egal, du wächst jeden Tag!"},
+ {id:"parmesan",n:"Parmi Parmesan",need:1000,x:"Tausend Sterne! Du bist das Sahnehäubchen, äh, der Käse obendrauf!"},
+ {id:"tagliatelle",n:"Tagli Tagliatelle",need:1150,x:"Schritt für Schritt baust du dir ein gemütliches Wissens-Nest."},
+ {id:"topf",n:"Topfi Kochtopf",need:1300,x:"In dir brodelt so viel Gutes. Lass es raus!"},
+ {id:"gabel",n:"Gabi Gabel",need:1450,x:"Ich halte zu dir, egal was kommt!"},
+ {id:"herzi",n:"Herzi Ravioli",need:1600,x:"Du hast ein großes Herz, und einen klugen Kopf noch dazu."},
+ {id:"sieben",n:"Sieben-Zahlo",need:1800,x:"Wie im Märchen: Die Sieben bringt Glück, und du hast es dir verdient!"},
+ {id:"luna",n:"Luna Mondnudel",need:2000,x:"Auch wenn es mal dunkel ist: Du leuchtest trotzdem."},
+ {id:"regenbogen",n:"Rena Regenbogen",need:2250,x:"Du hast alle Farben gesammelt. Du bist einfach wunderbar!"}
 ];
+/* Weitere Nudel-Freunde (ab 600 Sterne) */
+Object.assign(FRIEND_ART,{
+ rigatoni:()=>{const [F,O]=PAL.lav;return svgW(`<g transform="rotate(-18 60 50)"><rect x="30" y="18" width="60" height="68" rx="16" fill="${F}" stroke="${O}" stroke-width="3"/>${[40,50,60,70,80].map(x=>`<path d="M${x} 22 V82" stroke="${O}" stroke-width="2" opacity=".45"/>`).join("")}<ellipse cx="60" cy="20" rx="30" ry="7" fill="${O}"/><ellipse cx="60" cy="20" rx="22" ry="4" fill="#B89BEB"/>${gloss(40,40,3,12,0)}${nFace(60,56,.85)}</g>${spark(104,20,6,"#FFD36E")}${heart(14,74,1)}`)},
+ orecchiette:()=>{const [F,O]=PAL.apricot;return svgW(`<ellipse cx="60" cy="56" rx="44" ry="32" fill="${F}" stroke="${O}" stroke-width="3"/><ellipse cx="60" cy="50" rx="30" ry="18" fill="${O}" opacity=".35"/>${gloss(36,40,9,4)}${nFace(60,56)}${spark(106,22,6)}`)},
+ tomate:()=>{const F="#FFB3BE",O="#EE8090";return svgW(`<circle cx="60" cy="56" r="34" fill="${F}" stroke="${O}" stroke-width="3"/><path d="M60 24 l-10 -8 l6 10 l-14 0 l14 4 l-6 10 l10 -8 l10 8 l-6 -10 l14 -4 l-14 0 l6 -10 z" fill="#8FD9A8" stroke="#5DB27E" stroke-width="2" stroke-linejoin="round"/><path d="M60 16 v-8" stroke="#5DB27E" stroke-width="3" stroke-linecap="round"/>${gloss(42,42,8,5)}${nFace(60,60)}${heart(104,80,1)}`)},
+ basilikum:()=>{const [F,O]=PAL.mint;return svgW(`<path d="M60 90 C20 80 14 40 60 10 C106 40 100 80 60 90 Z" fill="${F}" stroke="${O}" stroke-width="3" stroke-linejoin="round"/><path d="M60 88 V22" stroke="${O}" stroke-width="2.4" opacity=".5"/><path d="M60 50 L44 38 M60 64 L42 54 M60 50 L76 38 M60 64 L78 54" stroke="${O}" stroke-width="1.8" opacity=".4"/>${gloss(44,36,4,10,20)}${nFace(60,60,.85)}${spark(102,18,6,"#FFD36E")}`)},
+ parmesan:()=>{const [F,O]=PAL.lemon;return svgW(`<path d="M14 80 L96 22 Q106 18 106 30 L106 80 Q106 86 98 86 L20 86 Q12 86 14 80 Z" fill="${F}" stroke="${O}" stroke-width="3" stroke-linejoin="round"/><circle cx="90" cy="44" r="4" fill="${O}" opacity=".5"/><circle cx="96" cy="70" r="5" fill="${O}" opacity=".5"/><circle cx="34" cy="76" r="3.5" fill="${O}" opacity=".5"/>${gloss(80,36,3,9,55)}${nFace(68,66,.85)}${heart(22,30,1.1)}`)},
+ tagliatelle:()=>{const [F,O]=PAL.butter;return svgW(`${[38,30,22].map((r,i)=>`<ellipse cx="60" cy="54" rx="${r+12}" ry="${r}" fill="none" stroke="${i%2?O:F}" stroke-width="9"/>`).join("")}<ellipse cx="60" cy="54" rx="22" ry="16" fill="${F}" stroke="${O}" stroke-width="2"/>${gloss(50,46,5,2.5)}${nFace(60,55,.7)}${spark(108,16,6)}`)},
+ topf:()=>{const [F,O]=PAL.sky;return svgW(`<path d="M50 18 q-6 -8 0 -14 M62 18 q-6 -8 0 -14 M74 18 q-6 -8 0 -14" stroke="#C9D6EA" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="24" y="34" width="72" height="54" rx="14" fill="${F}" stroke="${O}" stroke-width="3"/><rect x="12" y="44" width="14" height="8" rx="4" fill="${O}"/><rect x="94" y="44" width="14" height="8" rx="4" fill="${O}"/><rect x="20" y="26" width="80" height="12" rx="6" fill="${O}"/><circle cx="60" cy="24" r="5" fill="${O}"/>${gloss(38,52,4,10,0)}${nFace(60,64)}${heart(104,16,1)}`)},
+ gabel:()=>{const [F,O]=PAL.lav;return svgW(`<g transform="rotate(12 60 50)"><path d="M44 8 V34 M54 8 V34 M66 8 V34 M76 8 V34" stroke="${O}" stroke-width="7" stroke-linecap="round"/><path d="M44 8 V34 M54 8 V34 M66 8 V34 M76 8 V34" stroke="${F}" stroke-width="3.5" stroke-linecap="round"/><path d="M40 30 Q40 46 60 48 Q80 46 80 30 Z" fill="${F}" stroke="${O}" stroke-width="3"/><rect x="50" y="44" width="20" height="46" rx="10" fill="${F}" stroke="${O}" stroke-width="3"/>${nFace(60,64,.6)}</g>${spark(18,22,6,"#FFD36E")}${heart(102,74,1.1)}`)},
+ herzi:()=>{const [F,O]=PAL.pink;return svgW(`<path d="M60 88 C10 60 16 14 44 16 C54 17 58 24 60 30 C62 24 66 17 76 16 C104 14 110 60 60 88 Z" fill="${F}" stroke="${O}" stroke-width="3" stroke-linejoin="round"/><path d="M60 80 C24 58 28 26 44 24 C52 24 56 30 60 36 C64 30 68 24 76 24 C92 26 96 58 60 80 Z" fill="none" stroke="${O}" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round" opacity=".7"/>${gloss(40,32,7,4)}${nFace(60,50)}${spark(108,14,6,"#FFD36E")}`)},
+ sieben:()=>{const [F,O]=PAL.nougat;return svgW(`<path d="M30 18 H90 L56 90" fill="none" stroke="${O}" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 18 H90 L56 90" fill="none" stroke="${F}" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><path d="M34 16 H70" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/>${nFace(78,40,.6)}${spark(16,60,6)}${heart(100,76,1)}`)},
+ luna:()=>{const F="#E6DEFF",O="#A893E8";return svgW(`<path d="M74 10 A42 42 0 1 0 104 76 A34 34 0 1 1 74 10 Z" fill="${F}" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>${gloss(34,36,5,11,20)}${nFace(46,56,.8)}${spark(96,24,6,"#FFD36E")}${spark(108,46,4,"#FFD36E")}${spark(84,40,3)}`)},
+ regenbogen:()=>{const cols=["#FFB3C7","#FFD2A6","#FFF1A6","#C2F0D3","#C9E7FF","#DFD0FF"];const wing=(d)=>cols.map((c,i)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="5" transform="translate(0 ${i*0})"/>`).join("");
+   return svgW(`<defs><linearGradient id="rbw" x1="0" y1="0" x2="0" y2="1">${cols.map((c,i)=>`<stop offset="${i/(cols.length-1)}" stop-color="${c}"/>`).join("")}</linearGradient></defs><path d="M60 50 L18 22 Q6 50 18 78 Z" fill="url(#rbw)" stroke="#C9A7E8" stroke-width="3" stroke-linejoin="round"/><path d="M60 50 L102 22 Q114 50 102 78 Z" fill="url(#rbw)" stroke="#C9A7E8" stroke-width="3" stroke-linejoin="round"/><circle cx="60" cy="50" r="20" fill="#FFF6FA" stroke="#C9A7E8" stroke-width="3"/>${gloss(52,38,6,3)}${nFace(60,51,.8)}${spark(104,12,6,"#FFD36E")}${spark(14,90,5,"#FFB3C7")}`)}
+});
 const BUDDY_LINES=["Halbzeit! Du machst das richtig gut.","Weiter so, ich drück dir die Daumen!","Fehler sind Lern-Futter. Weiter geht's!","Du bist schon so weit gekommen!","Atme kurz durch. Du schaffst den Rest!","Ich bin stolz auf dich!"];
 const friendsOpen=()=>FRIENDS.filter(f=>S.stars>=f.need);
 function buddyHtml(){const f=pick(friendsOpen());const line=Math.random()<.5?f.x:pick(BUDDY_LINES);return {html:`<div class="buddy pop">${FRIEND_ART[f.id]()}<div><b>${esc(f.n)}:</b> ${esc(line)}</div></div>`,text:`${f.n} sagt: ${line}`}}
