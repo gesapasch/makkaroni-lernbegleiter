@@ -414,6 +414,15 @@ const GEN={
 
 const SUBJECTS=window.SUBJECTS;
 const ESEL=window.ESEL||[];
+/* Sachfächer als einzelne Kacheln (Inhalte bleiben in einem Block, werden hier aufgeteilt) */
+(function(){const i=SUBJECTS.findIndex(s=>s.id==="sach");if(i<0)return;const s=SUBJECTS[i];
+  const parts=[{id:"erdkunde",name:"Erdkunde",badge:"Welt",color:"var(--green)",ids:["s-geo","s-laender","s-karte"]},
+    {id:"bio",name:"Biologie",badge:"Bio",color:"#14A0A8",ids:["s-bio","s-biobegriffe"]},
+    {id:"geschichte",name:"Geschichte",badge:"Zeit",color:"var(--violet)",ids:["s-ges","s-gesbegriffe"]}];
+  s.topics.forEach(t=>{if(!parts.some(p=>p.ids.includes(t.id))){const k=/^s-(bio|tier|pflanz|koerper)/.test(t.id)?1:/^s-(ges|zeit)/.test(t.id)?2:0;parts[k].ids.push(t.id)}});
+  const out=parts.map(p=>({id:p.id,name:p.name,badge:p.badge,color:p.color,topics:p.ids.map(id=>s.topics.find(t=>t.id===id)).filter(Boolean)})).filter(p=>p.topics.length);
+  SUBJECTS.splice(i,1,...out)})();
+const sachRunden=s=>["sach","erdkunde","bio","geschichte"].reduce((a,k)=>a+(s.subj[k]||0),0);
 const TOPICS={};SUBJECTS.forEach(s=>s.topics.forEach(t=>{t.subject=s.id;TOPICS[t.id]=t}));
 
 /* ================= Fragen bauen ================= */
@@ -571,7 +580,7 @@ const STICKERS=[
  {id:"mathe",e:"🧮",n:"Rechen-Ass",s:"5 Runden Mathe",t:s=>(s.subj.mathe||0)>=5},
  {id:"englisch",e:"🗣️",n:"Hello-Heldin",s:"5 Runden Englisch",t:s=>(s.subj.englisch||0)>=5},
  {id:"deutsch",e:"📚",n:"Wort-Zauberin",s:"5 Runden Deutsch",t:s=>(s.subj.deutsch||0)>=5},
- {id:"sach",e:"🌍",n:"Welt-Entdeckerin",s:"5 Runden Sachfächer",t:s=>(s.subj.sach||0)>=5},
+ {id:"sach",e:"🌍",n:"Welt-Entdeckerin",s:"5 Runden Sachfächer",t:s=>sachRunden(s)>=5},
  {id:"review",e:"🦊",n:"Schlauer Fuchs",s:"3-mal die Wiederholungskiste geübt",t:s=>s.reviews>=3},
  {id:"perfect5",e:"💎",n:"Diamant",s:"5 fehlerfreie Runden",t:s=>s.perfect>=5},
  {id:"rounds10",e:"🐝",n:"Fleißige Biene",s:"10 Lernrunden",t:s=>s.rounds>=10},
@@ -587,7 +596,7 @@ const STICKERS=[
  {id:"mathe15",e:"📐",n:"Mathe-Meisterin",s:"15 Runden Mathe",t:s=>(s.subj.mathe||0)>=15},
  {id:"englisch15",e:"💬",n:"Englisch-Profi",s:"15 Runden Englisch",t:s=>(s.subj.englisch||0)>=15},
  {id:"deutsch15",e:"✒️",n:"Schreib-Profi",s:"15 Runden Deutsch",t:s=>(s.subj.deutsch||0)>=15},
- {id:"sach15",e:"🔭",n:"Forscherin",s:"15 Runden Sachfächer",t:s=>(s.subj.sach||0)>=15},
+ {id:"sach15",e:"🔭",n:"Forscherin",s:"15 Runden Sachfächer",t:s=>sachRunden(s)>=15},
  {id:"perfect10",e:"🏆",n:"Pokal-Sammlerin",s:"10 fehlerfreie Runden",t:s=>s.perfect>=10},
  {id:"review10",e:"🦉",n:"Weise Eule",s:"10-mal die Wiederholungskiste geübt",t:s=>s.reviews>=10},
  {id:"master3",e:"🎖️",n:"Stations-Meisterin",s:"3 Stationen gemeistert",t:s=>Object.values(TOPICS).filter(t=>{const x=s.topics[t.id];return x&&x.r>=15&&x.r/(x.r+x.w)>=.8}).length>=3},
@@ -624,7 +633,7 @@ function renderHome(){
    <div class="bubble"><h1>${greet()}, ${nm()}!</h1><p id="hello-msg">${esc(msg)}</p></div></section>
   <section class="today">${ring(tr,goal)}<div style="min-width:0"><h2>Heute schon gelernt? ${tr>=goal?"Ja! ✓":tr?"Schon angefangen!":"Noch nicht."}</h2><p class="muted">Tagesziel: ${goal} Runde${goal>1?"n":""} (je ca. 5 Minuten), Fach frei wählbar</p><div class="week">${week}</div>${planBtn}</div></section>
   <h2>Was möchtest du üben?</h2>
-  <div class="subjects">${SUBJECTS.map(s=>`<button class="subj" data-act="subject" data-id="${s.id}"><span class="badge" style="background:${s.color}">${s.badge}</span><span><span class="t">${s.name}</span><br><span class="s">${s.topics.filter(t=>S.topics[t.id]&&(S.topics[t.id].r+S.topics[t.id].w)).length} von ${s.topics.length} Stationen besucht</span><span class="sbar"><i style="width:${Math.round(100*s.topics.filter(t=>S.topics[t.id]&&(S.topics[t.id].r+S.topics[t.id].w)).length/s.topics.length)}%;background:${s.color}"></i></span></span></button>`).join("")}<button class="subj" data-act="chesshome"><span class="badge" style="background:#5B8DEF">♞</span><span><span class="t">Schach</span><br><span class="s">${S.chess?Object.values(S.chess.done).reduce((a,b)=>a+b,0):0} Rätsel gelöst · Partie gegen Maki</span><span class="sbar"><i style="width:${Math.round(100*(S.chess?Object.values(S.chess.done).reduce((a,b)=>a+b,0):0)/CH_UNITS.reduce((a,u)=>a+u.ps.length,0))}%;background:#5B8DEF"></i></span></span></button></div>
+  <div class="subjects">${SUBJECTS.map(s=>`<button class="subj" data-act="subject" data-id="${s.id}"><span class="badge" style="background:${s.color}">${s.badge}</span><span><span class="t">${s.name}</span><br><span class="s">${s.topics.filter(t=>S.topics[t.id]&&(S.topics[t.id].r+S.topics[t.id].w)).length} von ${s.topics.length} Stationen besucht</span><span class="sbar"><i style="width:${Math.round(100*s.topics.filter(t=>S.topics[t.id]&&(S.topics[t.id].r+S.topics[t.id].w)).length/s.topics.length)}%;background:${s.color}"></i></span></span></button>`).join("")}<button class="subj" data-act="chesshome"><span class="badge" style="background:#5B8DEF;font-size:2rem">♞&#xFE0E;</span><span><span class="t">Schach</span><br><span class="s">${S.chess?Object.values(S.chess.done).reduce((a,b)=>a+b,0):0} Rätsel gelöst · Partie gegen Maki</span><span class="sbar"><i style="width:${Math.round(100*(S.chess?Object.values(S.chess.done).reduce((a,b)=>a+b,0):0)/CH_UNITS.reduce((a,u)=>a+u.ps.length,0))}%;background:#5B8DEF"></i></span></span></button></div>
   <button class="review" data-act="review" ${boxN?"":"disabled"}><span class="badge">${boxN}</span><span><span class="t" style="font-family:var(--font-display);font-weight:600;font-size:1.1rem">Wiederholungskiste</span><br><span class="muted" style="font-size:.88rem">${boxN?"Hier landen Aufgaben, die noch nicht ganz sitzen. Dreimal richtig, dann fliegen sie raus!":"Noch leer. Aufgaben, die noch nicht sitzen, kommen hier rein."}</span></span></button>
   ${wohlHome()}
   ${gamesHtml()}
@@ -1187,7 +1196,7 @@ function moodPick(i){view.mood=i;view.text=fill(pick(MOODS[i].t));renderWohl();s
 /* ================= Eselsbrücken ================= */
 function eselFor(tid,text){for(const e of ESEL){if(e.o||!e.t)continue;if(!e.t.split(",").includes(tid))continue;if(e.m&&!new RegExp(e.m,"i").test(text))continue;return e.x}return null}
 function renderEsel(sid){const s=SUBJECTS.find(x=>x.id===sid);const seen=new Set();const groups=[];
-  const general=ESEL.map((e,i)=>({e,i})).filter(({e})=>e.o&&e.s===sid);if(general.length)groups.push(["Allgemein",general]);
+  const general=ESEL.map((e,i)=>({e,i})).filter(({e})=>e.o&&(e.s===sid||(e.s==="sach"&&sid==="erdkunde")));if(general.length)groups.push(["Allgemein",general]);
   s.topics.forEach(t=>{const items=ESEL.map((e,i)=>({e,i})).filter(({e})=>!e.o&&e.t&&e.t.split(",").includes(t.id)&&!seen.has(e.x));items.forEach(({e})=>seen.add(e.x));if(items.length)groups.push([t.name,items])});
   app.innerHTML=`<div class="top"><button class="btn ghost" data-act="subject" data-id="${sid}">← Zurück</button></div><h1>💡 Eselsbrücken ${s.name}</h1><p class="muted">Kleine Merkhilfen. Tipp auf den Lautsprecher, dann lese ich sie dir vor.</p>
   ${groups.map(([n,items])=>`<div class="panel"><h2>${esc(n)}</h2>${items.map(({e,i})=>`<div class="esel row" style="flex-wrap:nowrap;align-items:flex-start"><span style="flex:1;min-width:0">${esc(e.x)}</span><button class="speak" data-act="esel-say" data-i="${i}" aria-label="Vorlesen">${SPK}</button></div>`).join("")}</div>`).join("")}`}
