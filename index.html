@@ -155,6 +155,23 @@ select,input[type=text]{font:inherit;padding:8px 10px;border-radius:10px;border:
 .game .e{font-size:2.2rem;line-height:1}
 .game .e-svg svg{width:64px;height:54px;display:block}.mut-tiger svg{width:120px;height:100px;display:block}.game .n{font-family:var(--font-display);font-weight:600}.game .s{font-size:.82rem;color:var(--muted)}
 .game.locked{opacity:.6;border-style:dashed}
+.cboard{display:grid;grid-template-columns:repeat(var(--cw),1fr);width:min(100%,440px);margin:0 auto;border-radius:16px;overflow:hidden;border:3px solid #C8B8F0;container-type:inline-size;box-shadow:0 5px 0 #C8B8F0}
+.csq{aspect-ratio:1;border:0;padding:0;background:#FFF6E6;display:grid;place-items:center;position:relative;min-width:0}
+.csq.d{background:#E9DDFB}
+.csq.last{background:#FFE7A0}.csq.d.last{background:#F3D77D}
+.csq.sel{background:#BDE3FF!important}
+.csq.chk{background:#FFB3B3!important}
+.csq.mv::after{content:"";width:28%;height:28%;border-radius:50%;background:rgba(80,90,160,.28)}
+.csq.cap::after{content:"";position:absolute;inset:6%;border-radius:50%;border:4px solid rgba(255,90,90,.55)}
+.cp{font-size:calc(78cqw / var(--cw));line-height:1;font-family:"Segoe UI Symbol","Apple Symbols","DejaVu Sans",system-ui,sans-serif;position:relative;z-index:1}
+.cp.w{color:#fff;-webkit-text-stroke:1.6px #4A3F66;paint-order:stroke fill;text-shadow:0 2px 0 rgba(74,63,102,.35)}
+.cp.b{color:#4A3F66;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+.cstar{font-size:calc(55cqw / var(--cw));line-height:1}
+.ch-talk{display:grid;grid-template-columns:84px 1fr;gap:10px;align-items:center}
+.ch-maki svg{width:84px;height:70px;display:block}
+.ch-talk .bubble{background:var(--surface-2)}
+.ch-talk .bubble::before{border-right-color:var(--surface-2)}
+.ch-ico{font-size:2.2rem}
 .breath-stage{height:240px;display:grid;place-items:center}
 .balloon{width:90px;height:90px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7 0 18%,transparent 19%),var(--pasta);transition:transform 4s ease-in-out;transform:scale(1)}
 .balloon.big{transform:scale(2.3)}
@@ -582,7 +599,7 @@ function renderHome(){
    <div class="bubble"><h1>${greet()}, ${nm()}!</h1><p id="hello-msg">${esc(msg)}</p></div></section>
   <section class="today">${ring(tr,goal)}<div style="min-width:0"><h2>Heute schon gelernt? ${tr>=goal?"Ja! ✓":tr?"Schon angefangen!":"Noch nicht."}</h2><p class="muted">Tagesziel: ${goal} Runde${goal>1?"n":""} (je ca. 5 Minuten), Fach frei wählbar</p><div class="week">${week}</div>${planBtn}</div></section>
   <h2>Was möchtest du üben?</h2>
-  <div class="subjects">${SUBJECTS.map(s=>`<button class="subj" data-act="subject" data-id="${s.id}"><span class="badge" style="background:${s.color}">${s.badge}</span><span><span class="t">${s.name}</span><br><span class="s">${s.topics.filter(t=>S.topics[t.id]&&(S.topics[t.id].r+S.topics[t.id].w)).length} von ${s.topics.length} Stationen besucht</span><span class="sbar"><i style="width:${Math.round(100*s.topics.filter(t=>S.topics[t.id]&&(S.topics[t.id].r+S.topics[t.id].w)).length/s.topics.length)}%;background:${s.color}"></i></span></span></button>`).join("")}</div>
+  <div class="subjects">${SUBJECTS.map(s=>`<button class="subj" data-act="subject" data-id="${s.id}"><span class="badge" style="background:${s.color}">${s.badge}</span><span><span class="t">${s.name}</span><br><span class="s">${s.topics.filter(t=>S.topics[t.id]&&(S.topics[t.id].r+S.topics[t.id].w)).length} von ${s.topics.length} Stationen besucht</span><span class="sbar"><i style="width:${Math.round(100*s.topics.filter(t=>S.topics[t.id]&&(S.topics[t.id].r+S.topics[t.id].w)).length/s.topics.length)}%;background:${s.color}"></i></span></span></button>`).join("")}<button class="subj" data-act="chesshome"><span class="badge" style="background:#5B8DEF">♞</span><span><span class="t">Schach</span><br><span class="s">${S.chess?Object.values(S.chess.done).reduce((a,b)=>a+b,0):0} Rätsel gelöst · Partie gegen Maki</span><span class="sbar"><i style="width:${Math.round(100*(S.chess?Object.values(S.chess.done).reduce((a,b)=>a+b,0):0)/CH_UNITS.reduce((a,u)=>a+u.ps.length,0))}%;background:#5B8DEF"></i></span></span></button></div>
   <button class="review" data-act="review" ${boxN?"":"disabled"}><span class="badge">${boxN}</span><span><span class="t" style="font-family:var(--font-display);font-weight:600;font-size:1.1rem">Wiederholungskiste</span><br><span class="muted" style="font-size:.88rem">${boxN?"Hier landen Aufgaben, die noch nicht ganz sitzen. Dreimal richtig, dann fliegen sie raus!":"Noch leer. Aufgaben, die noch nicht sitzen, kommen hier rein."}</span></span></button>
   ${wohlHome()}
   ${gamesHtml()}
@@ -607,6 +624,125 @@ function renderSubject(sid){const s=SUBJECTS.find(x=>x.id===sid);
   app.innerHTML=`${topBar(true)}<div class="unit" style="--uc:${s.color}"><span class="badge">${s.badge}</span><div><h1>${s.name}</h1><p>Tippe auf eine Station. Wähle am besten ein Thema, das ihr gerade in der Schule habt.</p></div></div>
   <div class="path">${stations}</div>
   <div class="row"><button class="btn" data-act="mix" data-id="${s.id}">🔀 Gemischte Runde ${s.name}</button><button class="btn" data-act="esel-list" data-id="${s.id}">💡 Eselsbrücken</button></div>`}
+/* ================= Schach ================= */
+const CH_GLYPH={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
+const CH_NAME={k:"König",q:"Dame",r:"Turm",b:"Läufer",n:"Springer",p:"Bauer"};
+const CH_VAL={p:100,n:300,b:310,r:500,q:900,k:0};
+const isW=c=>c&&c===c.toUpperCase();
+/* Board: {w,h,sq:[...] (index y*w+x, y=0 top), turn:"w"|"b", full:bool, castle:"KQkq", ep:-1} */
+function chFromRows(rows){const h=rows.length,w=rows[0].length,sq=[],stars=[];rows.join("").split("").forEach((c,i)=>{if(c==="*"){stars.push(i);sq.push(null)}else sq.push(c==="."?null:c)});return {b:{w,h,sq,turn:"w",full:false,castle:"",ep:-1},stars}}
+function chFromFen(f){const [pos,turn,castle,ep]=f.split(" ");const sq=[];for(const ch of pos.replace(/\//g,""))if(/\d/.test(ch))for(let i=0;i<+ch;i++)sq.push(null);else sq.push(ch);
+  const epI=ep&&ep!=="-"?(8-(+ep[1]))*8+(ep.charCodeAt(0)-97):-1;return {w:8,h:8,sq,turn:turn||"w",full:true,castle:castle&&castle!=="-"?castle:"",ep:epI}}
+const CH_START="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -";
+function chCopy(b){return {w:b.w,h:b.h,sq:b.sq.slice(),turn:b.turn,full:b.full,castle:b.castle,ep:b.ep}}
+function chColor(p){return p?(isW(p)?"w":"b"):null}
+function chPseudo(b,i,attackOnly){const p=b.sq[i];if(!p)return [];const c=chColor(p),t=p.toLowerCase(),x=i%b.w,y=(i/b.w)|0,out=[];
+  const at=(xx,yy)=>xx>=0&&yy>=0&&xx<b.w&&yy<b.h?yy*b.w+xx:-1;
+  const ray=(dx,dy,slide)=>{let xx=x+dx,yy=y+dy;while(true){const j=at(xx,yy);if(j<0)break;const q=b.sq[j];if(!q){out.push(j)}else{if(chColor(q)!==c)out.push(j);break}if(!slide)break;xx+=dx;yy+=dy}};
+  if(t==="r"||t==="q")[[1,0],[-1,0],[0,1],[0,-1]].forEach(d=>ray(d[0],d[1],true));
+  if(t==="b"||t==="q")[[1,1],[-1,1],[1,-1],[-1,-1]].forEach(d=>ray(d[0],d[1],true));
+  if(t==="n")[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]].forEach(d=>ray(d[0],d[1],false));
+  if(t==="k"){[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]].forEach(d=>ray(d[0],d[1],false));
+    if(!attackOnly&&b.full&&b.castle){const home=c==="w"?7:0;if(y===home&&x===4){const r=c==="w"?["K","Q"]:["k","q"];
+      if(b.castle.includes(r[0])&&!b.sq[at(5,home)]&&!b.sq[at(6,home)]&&b.sq[at(7,home)]===(c==="w"?"R":"r")&&!chAttacked(b,at(4,home),c)&&!chAttacked(b,at(5,home),c))out.push(at(6,home));
+      if(b.castle.includes(r[1])&&!b.sq[at(3,home)]&&!b.sq[at(2,home)]&&!b.sq[at(1,home)]&&b.sq[at(0,home)]===(c==="w"?"R":"r")&&!chAttacked(b,at(4,home),c)&&!chAttacked(b,at(3,home),c))out.push(at(2,home))}}}
+  if(t==="p"){const dy=c==="w"?-1:1;
+    if(!attackOnly){const f1=at(x,y+dy);if(f1>=0&&!b.sq[f1]){out.push(f1);const start=c==="w"?b.h-2:1;const f2=at(x,y+2*dy);if(b.full&&y===start&&f2>=0&&!b.sq[f2])out.push(f2)}}
+    for(const dx of [-1,1]){const j=at(x+dx,y+dy);if(j<0)continue;const q=b.sq[j];if(attackOnly||(q&&chColor(q)!==c)||j===b.ep)out.push(j)}}
+  return out}
+function chAttacked(b,i,byNot){/* is square i attacked by the side that is NOT byNot */for(let j=0;j<b.sq.length;j++){const p=b.sq[j];if(p&&chColor(p)!==byNot&&chPseudo(b,j,true).includes(i))return true}return false}
+function chKing(b,c){return b.sq.findIndex(p=>p===(c==="w"?"K":"k"))}
+function chInCheck(b,c){const k=chKing(b,c);return k>=0&&chAttacked(b,k,c)}
+function chApply(b,from,to){const n=chCopy(b),p=n.sq[from],t=p.toLowerCase(),c=chColor(p);const cap=n.sq[to];
+  if(t==="p"&&to===b.ep&&!cap){n.sq[to+(c==="w"?b.w:-b.w)]=null}
+  n.sq[to]=p;n.sq[from]=null;n.ep=-1;
+  if(t==="p"&&Math.abs(to-from)===2*b.w)n.ep=(to+from)/2;
+  if(t==="p"&&((c==="w"&&to<b.w)||(c==="b"&&to>=b.w*(b.h-1))))n.sq[to]=c==="w"?"Q":"q";
+  if(t==="k"&&b.full&&Math.abs(to-from)===2){const row=(to/b.w|0)*b.w;if(to%b.w===6){n.sq[row+5]=n.sq[row+7];n.sq[row+7]=null}else{n.sq[row+3]=n.sq[row];n.sq[row]=null}}
+  if(n.castle){if(t==="k")n.castle=n.castle.replace(c==="w"?/[KQ]/g:/[kq]/g,"");[[63,"K"],[56,"Q"],[7,"k"],[0,"q"]].forEach(([s,f])=>{if(from===s||to===s)n.castle=n.castle.replace(f,"")})}
+  n.turn=c==="w"?"b":"w";return n}
+function chLegal(b,i){const p=b.sq[i];if(!p)return [];const c=chColor(p);const ms=chPseudo(b,i,false);if(chKing(b,c)<0)return ms;return ms.filter(j=>!chInCheck(chApply(b,i,j),c))}
+function chAllMoves(b,c){const out=[];for(let i=0;i<b.sq.length;i++){const p=b.sq[i];if(p&&chColor(p)===c)for(const j of chLegal(b,i))out.push([i,j])}return out}
+function chStatus(b){const ms=chAllMoves(b,b.turn);if(ms.length)return {over:false,check:chInCheck(b,b.turn)};return {over:true,mate:chInCheck(b,b.turn)}}
+function chInsufficient(b){const ps=b.sq.filter(Boolean).map(p=>p.toLowerCase()).filter(p=>p!=="k");return ps.length===0||(ps.length===1&&(ps[0]==="n"||ps[0]==="b"))}
+/* Computer */
+function chEval(b){let s=0;for(let i=0;i<64;i++){const p=b.sq[i];if(!p)continue;const x=i%8,y=i/8|0,t=p.toLowerCase();let v=CH_VAL[t];
+    if(t==="n"||t==="b")v+=12-2*(Math.abs(3.5-x)+Math.abs(3.5-y));if(t==="p")v+=(isW(p)?6-y:y-1)*6;s+=isW(p)?v:-v}return s}
+function chSearch(b,d,a,be){const c=b.turn;const ms=chAllMoves(b,c);if(!ms.length)return chInCheck(b,c)?(c==="w"?-99999-d:99999+d):0;if(d===0)return chEval(b);
+  ms.sort((m1,m2)=>(b.sq[m2[1]]?CH_VAL[b.sq[m2[1]].toLowerCase()]:0)-(b.sq[m1[1]]?CH_VAL[b.sq[m1[1]].toLowerCase()]:0));
+  if(c==="w"){let v=-Infinity;for(const m of ms){v=Math.max(v,chSearch(chApply(b,m[0],m[1]),d-1,a,be));a=Math.max(a,v);if(a>=be)break}return v}
+  let v=Infinity;for(const m of ms){v=Math.min(v,chSearch(chApply(b,m[0],m[1]),d-1,a,be));be=Math.min(be,v);if(a>=be)break}return v}
+function chAiMove(b,lvl){const ms=chAllMoves(b,b.turn);if(!ms.length)return null;
+  if(lvl===1){/* Anfänger: meist zufällig, schlägt manchmal */const caps=ms.filter(m=>b.sq[m[1]]);return Math.random()<.4&&caps.length?pick(caps):pick(ms)}
+  const d=lvl===2?2:3;let best=null,bv=Infinity;for(const m of shuffle(ms)){const v=chSearch(chApply(b,m[0],m[1]),d-1,-Infinity,Infinity)+(lvl===2?Math.random()*40:Math.random()*8);if(v<bv){bv=v;best=m}}return best}
+/* Lernpfad */
+const CH_UNITS=[
+ {id:"turm",n:"Der Turm",ico:"♜",intro:"Der Turm fährt gerade: nach oben, unten, links und rechts, so weit er will.",kind:"stars",ps:[["*....*","......","......","......","......","R....."],["......",".*....","......","....*.","......",".R...."],["..*...","......","*....*","......","......","...R.."]]},
+ {id:"laeufer",n:"Der Läufer",ico:"♝",intro:"Der Läufer fährt nur schräg, so weit er will. Er bleibt immer auf seiner Feldfarbe.",kind:"stars",ps:[["......","....*.","......","..*...","......","B....."],["*.....","......","......","...*..","......",".....B"],["......","......","*.....","......","..*...","...B.."]]},
+ {id:"dame",n:"Die Dame",ico:"♛",intro:"Die Dame ist die stärkste Figur. Sie darf gerade und schräg fahren, so weit sie will.",kind:"stars",ps:[["*..*..","......","......","......","......","Q....*"],["......","..*...","......","*...*.","......","...Q.."],[".*...*","......","......","......","*.....","....Q."]]},
+ {id:"springer",n:"Der Springer",ico:"♞",intro:"Der Springer hüpft wie ein L: zwei Felder geradeaus und eins zur Seite. Er darf über andere Figuren springen.",kind:"stars",ps:[["......","......","..*...","......",".N....","......"],["......","...*..","......","....*.","......","..N..."],["*.....","......","......","...*..","......","N....."]]},
+ {id:"koenig",n:"König und Bauer",ico:"♚",intro:"Der König geht genau ein Feld in jede Richtung. Der Bauer geht ein Feld nach vorne und schlägt schräg nach vorne.",kind:"stars",ps:[["..*...","......","....*.","......","..K...","......"],["..*...","......","......","......","..P...","......"],["......","......","...p..","..p...",".P....","......"]]},
+ {id:"schlagen",n:"Schlagen",ico:"⚔️",intro:"Schlage so viele Figuren, wie du kannst! Die schwarzen Figuren bewegen sich hier nicht.",kind:"capture",ps:[["r....r","......","......","......","......","R....."],["......",".b....","......","...b..","......",".....B"],["......","...n..","......","..n...","......","...N.."],["..n...","......",".....n","......","..Q..n","......"]]},
+ {id:"schach",n:"Schach geben",ico:"❗",intro:"Schach heißt: Der König wird angegriffen. Finde einen Zug, der dem schwarzen König Schach gibt.",kind:"check",ps:["4k3/8/8/8/8/8/8/R3K3 w - -","4k3/8/8/8/8/8/8/3BK3 w - -","4k3/8/8/7N/8/8/8/4K3 w - -","4k3/8/8/8/8/8/8/3QK3 w - -"]},
+ {id:"matt",n:"Matt in 1",ico:"🏆",intro:"Schachmatt heißt: Der König steht im Schach und kann nicht mehr entkommen. Finde den Zug, der Schachmatt setzt!",kind:"mate",ps:["6k1/5ppp/8/8/8/8/8/R5K1 w - -","k7/8/1K6/8/8/8/8/7Q w - -","k7/7R/8/8/8/8/8/K5R1 w - -","6rk/6pp/8/6N1/8/8/8/6K1 w - -","7k/8/6K1/8/8/8/8/1Q6 w - -"]}
+];
+const CH_LEVELS=[{l:1,n:"Leicht",s:"Maki spielt zum Spaß"},{l:2,n:"Mittel",s:"Maki denkt ein bisschen nach"},{l:3,n:"Schwer",s:"Maki gibt sich richtig Mühe"}];
+function chState(){S.chess=S.chess||{done:{},wins:{},games:0};return S.chess}
+function renderChessHome(){const cs=chState();const firstNew=CH_UNITS.findIndex(u=>(cs.done[u.id]||0)<u.ps.length);
+  const st=CH_UNITS.map((u,i)=>{const d=cs.done[u.id]||0,full=d>=u.ps.length,x=PATH_X[i%PATH_X.length];return `<div class="station" style="--x:${x}px">${i===firstNew?`<span class="start-tag">${firstNew===0?"Start":"Weiter"}</span>`:""}
+   <button class="node${full?" master":""}" data-act="ch-unit" data-id="${u.id}" aria-label="${esc(u.n)}" style="--nc:#5B8DEF;--p:${Math.round(100*d/u.ps.length)}"><span class="in ch-ico" aria-hidden="true">${full?"🏆":u.ico}</span></button><span class="lbl">${u.n}</span><span class="lv">${d} von ${u.ps.length}</span>
+   ${i===1?`<button class="path-mascot ${x>0?"l":"r"}" data-act="path-cheer" aria-label="Maki sagt etwas">${mascot()}</button>`:""}</div>`}).join("");
+  app.innerHTML=`${topBar(true)}<div class="unit" style="--uc:#5B8DEF"><span class="badge" style="font-size:1.7rem">♞</span><div><h1>Schach</h1><p>Lerne die Figuren kennen, löse kleine Rätsel und spiel eine Partie gegen Maki.</p></div></div>
+  <div class="path">${st}</div>
+  <h2>Partie gegen Maki</h2><p class="muted" style="margin-top:-12px">Du spielst Weiß. Gewonnen: ${Object.values(cs.wins).reduce((a,b)=>a+b,0)} von ${cs.games} Partien.</p>
+  <div class="wohl-tiles">${CH_LEVELS.map(L=>`<button class="game" data-act="ch-game" data-id="${L.l}"><span class="e">${["","🌱","🌿","🌳"][L.l]}</span><span class="n">${L.n}</span><span class="s">${L.s}${cs.wins[L.l]?` · ${cs.wins[L.l]}× gewonnen`:""}</span></button>`).join("")}</div>`}
+function chStartUnit(id){const u=CH_UNITS.find(x=>x.id===id);const cs=chState();const start=Math.min(cs.done[id]||0,u.ps.length-1);view={name:"chess",mode:"puz",u,pi:(cs.done[id]||0)>=u.ps.length?0:start,startStars:S.stars};chLoadPuz();speak(u.intro)}
+function chLoadPuz(){const v=view,u=v.u,p=u.ps[v.pi];if(u.kind==="check"||u.kind==="mate"){v.b=chFromFen(p);v.stars=[]}else{const r=chFromRows(p);v.b=r.b;v.stars=r.stars}
+  v.sel=null;v.moves=0;v.solved=false;v.msg=u.kind==="stars"?"Sammle alle Sterne ein!":u.kind==="capture"?"Schlage so viele Figuren, wie du kannst!":u.kind==="check"?"Gib dem schwarzen König Schach!":"Setze Schachmatt in einem Zug!";v.last=null;renderChess()}
+function chStartGame(l){const cs=chState();view={name:"chess",mode:"game",lvl:l,b:chFromFen(CH_START),sel:null,hist:[],last:null,over:null,msg:"Du bist dran! Tippe auf eine weiße Figur.",startStars:S.stars};renderChess()}
+function chBoardHtml(){const v=view,b=v.b,legal=v.sel!==null?chLegal(b,v.sel):[];const chk=b.full&&chInCheck(b,b.turn)?chKing(b,b.turn):-1;
+  return `<div class="cboard" style="--cw:${b.w}">${b.sq.map((p,i)=>{const x=i%b.w,y=i/b.w|0,dark=(x+y)%2===1;const mv=legal.includes(i);
+   return `<button class="csq${dark?" d":""}${v.sel===i?" sel":""}${v.last&&v.last.includes(i)?" last":""}${i===chk?" chk":""}${mv?(p?" cap":" mv"):""}" data-act="ch-sq" data-i="${i}" aria-label="${p?(isW(p)?"weißer ":"schwarzer ")+CH_NAME[p.toLowerCase()]:"Feld"}">${p?`<span class="cp ${isW(p)?"w":"b"}">${CH_GLYPH[p.toLowerCase()]}&#xFE0E;</span>`:v.stars&&v.stars.includes(i)?`<span class="cstar">⭐</span>`:""}</button>`}).join("")}</div>`}
+function renderChess(){const v=view;const isP=v.mode==="puz";
+  const head=isP?`<div class="qhead"><button class="btn ghost" data-act="ch-home" aria-label="Zurück">✕</button><div class="pbar"><i style="width:${Math.round(100*(v.pi+(v.solved?1:0))/v.u.ps.length)}%"></i></div><span class="chip st">⭐ <b>${S.stars}</b></span></div>`
+   :`<div class="top"><button class="btn ghost" data-act="ch-home">← Schach</button><span class="spacer"></span><span class="chip">${CH_LEVELS[v.lvl-1].n}</span><span class="chip st">⭐ <b>${S.stars}</b></span></div>`;
+  app.innerHTML=`${head}<div class="card"><div class="ch-talk"><span class="ch-maki">${mascot()}</span><div class="bubble"><b>${esc(isP?v.u.n:"Partie gegen Maki")}</b><br><span id="ch-msg">${esc(v.msg)}</span></div></div>
+   ${chBoardHtml()}
+   <div class="row" id="ch-btns">${isP?(v.solved?`<span class="spacer"></span><button class="btn primary" data-act="ch-next" id="next">${v.pi+1<v.u.ps.length?"Weiter →":"Fertig!"}</button>`:`<button class="btn ghost" data-act="ch-reset">↺ Nochmal von vorn</button><button class="speak" data-act="ch-say">${SPK} Erklärung</button>`)
+     :(v.over?`<button class="btn primary" data-act="ch-game" data-id="${v.lvl}">Neue Partie</button><button class="btn" data-act="ch-home">Zur Schach-Übersicht</button>`:`<button class="btn ghost" data-act="ch-undo" ${v.hist.length?"":"disabled"}>↶ Zug zurück</button><button class="btn ghost" data-act="ch-resign">Aufgeben</button>`)}</div></div>`;
+  if(v.solved||v.over){const n=document.getElementById("next");n&&n.focus({preventScroll:true})}}
+function chMsg(t,say){view.msg=t;const el=document.getElementById("ch-msg");if(el)el.textContent=t;if(say)speak(t)}
+function chTap(i){const v=view,b=v.b;if(v.solved||v.over||v.busy)return;const p=b.sq[i];
+  if(v.sel!==null&&chLegal(b,v.sel).includes(i))return chMove(v.sel,i);
+  if(p&&chColor(p)==="w"){v.sel=v.sel===i?null:i;renderChess();return}
+  if(p&&chColor(p)==="b"&&v.sel===null){chMsg(`Das ist eine schwarze Figur: ${CH_NAME[p.toLowerCase()]}. Du spielst mit Weiß.`);return}
+  v.sel=null;renderChess()}
+function chMove(from,to){const v=view;const capd=v.b.sq[to];const before=v.b;
+  if(v.mode==="game")v.hist.push(v.b);
+  v.b=chApply(v.b,from,to);if(v.mode==="puz")v.b.turn="w";v.sel=null;v.last=[from,to];v.moves++;
+  if(v.mode==="puz"){const u=v.u;
+    if(u.kind==="stars"){const k=v.stars.indexOf(to);if(k>=0||capd){if(k>=0)v.stars.splice(k,1);sfx(true)}if(!v.stars.length&&!v.b.sq.some(p=>p&&!isW(p)))return chSolved(v.moves<=2?"Alle Sterne! Raffinierter Weg!":"Alle Sterne eingesammelt!")}
+    else if(u.kind==="capture"){if(capd){sfx(true);chMsg(pick(["Raffinierter Zug!","Geschnappt!","Stark geschlagen!"]))}if(!v.b.sq.some(p=>p&&!isW(p)))return chSolved("Alle Figuren geschlagen! Super!")}
+    else{const tb=chCopy(v.b);tb.turn="b";const chk=chInCheck(tb,"b");const mate=chk&&!chAllMoves(tb,"b").length;
+      if((u.kind==="check"&&chk)||(u.kind==="mate"&&mate))return chSolved(u.kind==="mate"?"Schachmatt! Genial!":"Schach! Richtig gemacht!");
+      sfx(false);chMsg(u.kind==="mate"&&chk?"Das ist Schach, aber der König kann noch entkommen. Probier einen anderen Zug!":"Fast! Das war noch kein "+(u.kind==="mate"?"Matt":"Schach")+". Probier es nochmal.",true);
+      gameTimers.push(setTimeout(()=>{if(view===v){v.b=before;v.last=null;renderChess()}},1100))}
+    renderChess();return}
+  sfx(!!capd||true);chAfterMove()}
+function chSolved(t){const v=view,cs=chState();v.solved=true;S.stars++;cs.done[v.u.id]=Math.max(cs.done[v.u.id]||0,v.pi+1);save();sfx(true);renderChess();chMsg(t+" +1 ⭐",true);if(cs.done[v.u.id]===v.u.ps.length&&v.pi+1===v.u.ps.length)confetti()}
+function chNext(){const v=view;v.pi++;if(v.pi>=v.u.ps.length){go({name:"chesshome"});toast(`🏆 ${v.u.n} geschafft!`);return}chLoadPuz()}
+function chEnd(result){const v=view,cs=chState();v.over=result;cs.games++;let t,st=0;
+  if(result==="win"){cs.wins[v.lvl]=(cs.wins[v.lvl]||0)+1;st=5;t="Schachmatt! Du hast gewonnen! Wahnsinn! +5 ⭐";confetti()}else if(result==="draw"){st=2;t="Unentschieden! Gut gespielt. +2 ⭐"}else{st=1;t=result==="resign"?"Okay, neue Partie, neues Glück! Für's Mitspielen +1 ⭐":"Maki hat diesmal gewonnen. Toll gekämpft! +1 ⭐"}
+  S.stars+=st;save();renderChess();chMsg(t,true)}
+function chAfterMove(){const v=view;let s=chStatus(v.b);
+  if(s.over)return chEnd(s.mate?(v.b.turn==="b"?"win":"loss"):"draw");if(chInsufficient(v.b))return chEnd("draw");
+  if(v.b.turn==="b"){v.busy=true;renderChess();chMsg(s.check?"Schach! Maki muss seinen König retten …":"Maki überlegt …");
+    gameTimers.push(setTimeout(()=>{if(view!==v)return;const m=chAiMove(v.b,v.lvl);v.busy=false;if(!m)return;const cap=v.b.sq[m[1]];v.b=chApply(v.b,m[0],m[1]);v.last=m;
+      const s2=chStatus(v.b);if(s2.over)return chEnd(s2.mate?"loss":"draw");if(chInsufficient(v.b))return chEnd("draw");
+      renderChess();chMsg(s2.check?"Achtung, Schach! Rette deinen König.":cap?`Maki hat deine Figur (${CH_NAME[cap.toLowerCase()]}) geschlagen. Du bist dran!`:"Du bist dran!",s2.check)},v.lvl===3?150:450))}
+  else renderChess()}
+function chUndo(){const v=view;if(!v.hist.length||v.busy)return;v.b=v.hist.pop();while(v.b.turn!=="w"&&v.hist.length)v.b=v.hist.pop();v.last=null;v.sel=null;renderChess();chMsg("Zug zurückgenommen. Du bist dran!")}
+
 const PATH_CHEERS=["Du schaffst das! Such dir eine Station aus.","Jede Station macht dich ein bisschen schlauer!","Ich bin bei jeder Station dabei!","Klein anfangen ist super. Los geht's!"];
 
 let sfxCtx=null;
@@ -1163,6 +1299,8 @@ function render(){
   if(view.name==="home")renderHome();
   else if(view.name==="subject")renderSubject(view.id);
   else if(view.name==="stickers")renderStickers();
+  else if(view.name==="chesshome")renderChessHome();
+  else if(view.name==="chess")renderChess();
   else if(view.name==="parents")renderParents();
   else if(view.name==="pin")renderPin();
   else if(view.name==="wohl")renderWohl();
@@ -1240,6 +1378,15 @@ app.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)re
     case "catch-start":catchStart();break;
     case "catch-hit":catchHit();break;
     case "stickers":go({name:"stickers"});break;
+    case "chesshome":case "ch-home":go({name:"chesshome"});break;
+    case "ch-unit":stopGame();clearSheet();chStartUnit(id);window.scrollTo({top:0});break;
+    case "ch-game":stopGame();clearSheet();chStartGame(+id);window.scrollTo({top:0});break;
+    case "ch-sq":chTap(+b.dataset.i);break;
+    case "ch-next":chNext();break;
+    case "ch-reset":chLoadPuz();break;
+    case "ch-say":speak(view.u.intro);break;
+    case "ch-undo":chUndo();break;
+    case "ch-resign":if(!view.over&&!view.busy)chEnd("resign");break;
     case "parents":openParents();break;
     case "pin-key":pinKey(b.dataset.k);break;
     case "pin-del":pinDel();break;
