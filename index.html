@@ -186,6 +186,10 @@ select,input[type=text]{font:inherit;padding:8px 10px;border-radius:10px;border:
 .ch-talk .bubble{background:var(--surface-2)}
 .ch-talk .bubble::before{border-right-color:var(--surface-2)}
 .ch-ico{font-size:2.2rem}
+.test-maki{width:130px}.test-maki svg{width:130px;height:auto;display:block}
+.test-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1.5px solid var(--line)}
+.test-row:last-child{border-bottom:0}.test-row .tn{font-weight:700}.test-row .tl{font-weight:800;white-space:nowrap}.test-row .btn{padding:6px 12px;min-height:0}
+@media (max-width:460px){.test-row{grid-template-columns:minmax(0,1fr) auto}.test-row .muted{display:none}}
 .breath-stage{height:240px;display:grid;place-items:center}
 .balloon{width:90px;height:90px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7 0 18%,transparent 19%),var(--pasta);transition:transform 4s ease-in-out;transform:scale(1)}
 .balloon.big{transform:scale(2.3)}
@@ -657,7 +661,7 @@ function renderSubject(sid){const s=SUBJECTS.find(x=>x.id===sid);
      ${open?`<div class="pop-card pop" style="--nc:${s.color}"><div class="name">${t.name}</div><div class="desc">${t.desc}</div>${inf.n?`<div>${inf.master?"🏆 Gemeistert! Du kannst trotzdem weiterüben.":`Fortschritt: ${inf.p} % bis zum Pokal`}</div>`:""}<div class="acts">${acts}</div></div>`:""}`}).join("");
   app.innerHTML=`${topBar(true)}<div class="unit" style="--uc:${s.color}"><span class="badge">${s.badge}</span><div><h1>${s.name}</h1><p>Tippe auf eine Station. Wähle am besten ein Thema, das ihr gerade in der Schule habt.</p></div></div>
   <div class="path">${stations}</div>
-  <div class="row"><button class="btn" data-act="mix" data-id="${s.id}">🔀 Gemischte Runde ${s.name}</button><button class="btn" data-act="esel-list" data-id="${s.id}">💡 Eselsbrücken</button></div>`}
+  <div class="row"><button class="btn" data-act="mix" data-id="${s.id}">🔀 Gemischte Runde ${s.name}</button><button class="btn" data-act="esel-list" data-id="${s.id}">💡 Eselsbrücken</button><button class="btn" data-act="test" data-id="${s.id}">📋 Lernstand-Check</button></div>`}
 /* ================= Schach ================= */
 const CH_GLYPH={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
 const CH_NAME={k:"König",q:"Dame",r:"Turm",b:"Läufer",n:"Springer",p:"Bauer"};
@@ -868,6 +872,26 @@ function cardResult(ok){const v=view;const id=v.t.id+"#v"+v.ids[v.i];v.results.p
   save();v.i++;v.flipped=false;if(v.i>=v.ids.length)return finish();renderCards()}
 
 /* ---------- Ergebnis ---------- */
+/* ---------- Lernstand-Check ---------- */
+const TEST_INTRO="Lernstand-Check! Das ist kein Test mit Noten. Er zeigt dir nur, was schon gut sitzt und wo du noch üben kannst. Du kannst jederzeit aufhören.";
+function testTopics(sid){return SUBJECTS.find(s=>s.id===sid).topics.filter(t=>!t.diktat)}
+function buildTest(sid){const per=testTopics(sid).length>6?2:3;const qs=[];
+  testTopics(sid).forEach(t=>{const seen=new Set();for(let k=0;k<per*4&&seen.size<per;k++){const q=t.gen?qFromGen(t):t.vocab?qFromVocab(t,rnd(0,t.vocab.length-1)):qFromStatic(t,rnd(0,t.qs.length-1));const key=q.id||q.q;if(!seen.has(key)){seen.add(key);qs.push(q)}}});
+  return shuffle(qs)}
+function renderTestIntro(sid){const s=SUBJECTS.find(x=>x.id===sid);const ts=testTopics(sid);const per=ts.length>6?2:3;const last=(S.tests&&S.tests[sid]||[])[0];
+  app.innerHTML=`${topBar(true)}<div class="card pop" style="text-align:center;display:grid;gap:12px;justify-items:center"><div class="test-maki">${mascot()}</div>
+   <h1>Lernstand-Check ${esc(s.name)}</h1>
+   <p style="max-width:52ch">Aus jeder Station kommen ${per} Aufgaben, zusammen etwa ${ts.length*per}. Das ist <b>kein Test mit Noten</b>. Er zeigt dir nur, was schon gut sitzt und wo du noch üben kannst. Du kannst jederzeit aufhören.</p>
+   ${last?`<p class="muted">Letzter Check am ${fmtDay(last.d)}: ${last.r} von ${last.n} richtig.</p>`:""}
+   <div class="row" style="justify-content:center"><button class="btn" data-act="subject" data-id="${sid}">Lieber später</button><button class="btn primary" data-act="test-go" data-id="${sid}">Los geht's</button></div></div>`}
+function fmtDay(k){const [y,m,d]=k.split("-");return `${+d}.${+m}.`}
+function testResultHtml(v){const sid=v.meta.subject;const per={};v.qs.forEach((q,i)=>{if(i>=v.results.length)return;const p=per[q.topic]||(per[q.topic]=[0,0]);if(v.results[i])p[0]++;p[1]++});
+  const right=v.results.filter(Boolean).length;S.tests=S.tests||{};const prev=(S.tests[sid]||[])[0];
+  S.tests[sid]=[{d:dayKey(),r:right,n:v.results.length,t:per},...(S.tests[sid]||[])].slice(0,6);save();
+  const rows=testTopics(sid).filter(t=>per[t.id]).map(t=>{const [r,n]=per[t.id];const lv=r===n?["Sitzt!","✅","var(--ok)"]:r/n>=.5?["Fast geschafft","🌱","var(--pasta)"]:["Noch üben","💪","var(--bad)"];
+    return `<div class="test-row"><span class="tn">${esc(t.name)}</span><span class="tl" style="color:${lv[2]}">${lv[1]} ${lv[0]}</span><span class="muted">${r}/${n}</span>${r<n?`<button class="btn" data-act="${t.vocab&&!t.lang?"cards":"quiz"}" data-id="${t.id}">Üben</button>`:"<span></span>"}</div>`}).join("");
+  const diff=prev&&prev.n?Math.round(100*right/v.results.length)-Math.round(100*prev.r/prev.n):null;
+  return `<div class="panel" style="text-align:left;width:100%;max-width:560px"><h2>Dein Lernstand</h2>${diff!==null&&diff>0?`<p style="font-weight:800;color:var(--ok)">Seit dem letzten Check ${diff} Prozentpunkte besser! 🚀</p>`:""}${rows}</div>`}
 function finish(){const v=view;const right=v.results.filter(Boolean).length,total=v.results.length;
   const before=new Set(earned());const fBefore=v.startStars??S.stars;
   const perfect=right===total&&total>=5;let bonus=0;if(perfect){bonus=3;S.stars+=3;S.perfect++}
@@ -878,8 +902,8 @@ function finish(){const v=view;const right=v.results.filter(Boolean).length,tota
   save();
   const newSt=STICKERS.filter(x=>x.t(S)&&!before.has(x.id));
   const ratio=right/total;
-  const head=perfect?`Alles richtig, ${S.name}! 🎉`:ratio>=.75?"Richtig stark!":ratio>=.5?"Gut gemacht – du wirst immer besser!":"Toll, dass du drangeblieben bist!";
-  const sub=ratio<.5?"Fehler sind Lern-Futter. Die schweren Aufgaben warten in der Wiederholungskiste auf dich – beim nächsten Mal klappt's schon besser.":ratio<1?"Die Aufgaben mit Fehlern kommen in die Wiederholungskiste, damit sie bald sitzen.":"Mehr geht nicht. Du hast dir 3 Bonussterne verdient!";
+  const head=v.meta.test?(ratio>=.75?"Super Lernstand!":ratio>=.5?"Du weißt schon richtig viel!":"Danke fürs Mitmachen!"):perfect?`Alles richtig, ${S.name}! 🎉`:ratio>=.75?"Richtig stark!":ratio>=.5?"Gut gemacht – du wirst immer besser!":"Toll, dass du drangeblieben bist!";
+  const sub=v.meta.test?"Hier siehst du, was schon sitzt und was du noch üben kannst. Jede Station mit Üben macht dich stärker.":ratio<.5?"Fehler sind Lern-Futter. Die schweren Aufgaben warten in der Wiederholungskiste auf dich – beim nächsten Mal klappt's schon besser.":ratio<1?"Die Aufgaben mit Fehlern kommen in die Wiederholungskiste, damit sie bald sitzen.":"Mehr geht nicht. Du hast dir 3 Bonussterne verdient!";
   const tr=todayRounds(),goal=S.settings.goal;
   view={name:"result",meta:v.meta};clearSheet();
   app.innerHTML=`<div class="card result pop">${mascot()}
@@ -887,7 +911,7 @@ function finish(){const v=view;const right=v.results.filter(Boolean).length,tota
    ${tr===goal?`<p style="font-weight:800;color:var(--ok)">Tagesziel geschafft! 🔥 ${S.streak} Lerntag${S.streak>1?"e":""} am Stück.</p>`:tr<goal?`<p class="muted">Heute: ${tr} von ${goal} Runden.</p>`:""}
    ${newSt.length?`<div><h3>Neuer Sticker!</h3><div class="row" style="justify-content:center;margin-top:8px">${newSt.map(x=>`<div class="sticker wiggle"><span class="e">${x.e}</span><span class="n">${x.n}</span><span class="s">${x.s}</span></div>`).join("")}</div></div>`:""}
    ${FRIENDS.filter(f=>f.need>fBefore&&f.need<=S.stars).map(f=>`<div class="buddy wiggle" style="max-width:420px">${FRIEND_ART[f.id]()}<div><b>Neuer Nudel-Freund: ${esc(f.n)}!</b><br>„${esc(f.x)}“</div></div>`).join("")}
-   <div class="row" style="justify-content:center"><button class="btn" data-act="readres">${SPK.replace('aria-hidden="true"','aria-hidden="true" style="width:18px;height:18px;vertical-align:-3px"')} Vorlesen</button><button class="btn" data-act="pausepick">Pause machen</button><button class="btn" data-act="home">Zur Startseite</button><button class="btn primary" data-act="again">Noch eine Runde</button></div></div>`;
+   ${v.meta.test?testResultHtml(v):""}<div class="row" style="justify-content:center"><button class="btn" data-act="readres">${SPK.replace('aria-hidden="true"','aria-hidden="true" style="width:18px;height:18px;vertical-align:-3px"')} Vorlesen</button><button class="btn" data-act="pausepick">Pause machen</button><button class="btn" data-act="home">Zur Startseite</button><button class="btn primary" data-act="again">Noch eine Runde</button></div></div>`;
   view.speakText=`${head.replace("🎉","")} ${right} von ${total} richtig. ${sub}`;
   if(ratio>=.5)confetti();
   if(S.settings.autoRead)speak(view.speakText);
@@ -914,6 +938,8 @@ function renderParents(){
     <div class="stat"><div class="v">${acc} %</div><div class="l">richtig gesamt</div></div>
     <div class="stat"><div class="v">${Object.keys(S.box).length}</div><div class="l">in der Wiederholungskiste</div></div></div>
     <div><p class="muted" style="font-weight:700;margin-bottom:6px">Die letzten 14 Tage (dunkelgrün = Tagesziel erreicht)</p><div class="cal">${cal}</div></div></div>
+  ${S.tests&&Object.keys(S.tests).length?`<div class="panel"><h2>Lernstand-Checks</h2>${SUBJECTS.filter(s=>S.tests[s.id]).map(s=>{const L=S.tests[s.id];const a=L[0],p=L[1];const pc=x=>Math.round(100*x.r/x.n);const weak=Object.entries(a.t).filter(([k,[r,n]])=>r/n<.5).map(([k])=>TOPICS[k]?TOPICS[k].name:k);
+     return `<div class="trow"><span><b>${esc(s.name)}</b> (${fmtDay(a.d)}${L.length>1?`, ${L.length} Checks`:""})${weak.length?`<br><span class="muted" style="font-size:.85rem">Noch üben: ${esc(weak.join(", "))}</span>`:""}</span><span class="bar"><i style="width:${pc(a)}%;background:${pc(a)>=75?"var(--ok)":pc(a)>=50?"var(--pasta)":"var(--bad)"}"></i></span><span>${pc(a)} %${p?`<br><span class="muted" style="font-size:.8rem">vorher ${pc(p)} %</span>`:""}</span></div>`}).join("")}</div>`:""}
   <div class="panel"><h2>Themen, schwächste zuerst</h2>${rows.length?rows.map(r=>`<div class="trow"><span>${r.s.name}: ${r.t.name}</span><span class="bar"><i style="width:${r.a}%;background:${r.a>=75?"var(--ok)":r.a>=50?"var(--pasta)":"var(--bad)"}"></i></span><span class="num">${r.a} %</span></div>`).join(""):`<p class="muted">Noch keine Runden gespielt. Hier erscheint, welche Themen gut sitzen und welche noch Übung brauchen.</p>`}
    ${Object.keys(boxBy).length?`<p class="muted">Wiederholungskiste: ${Object.entries(boxBy).map(([k,n])=>`${esc(k)} (${n})`).join(", ")}</p>`:""}</div>
   <div class="panel"><h2>Letzte Runden</h2>${S.log.length?S.log.slice(0,8).map(l=>`<div class="trow"><span>${esc(l.d.split("-").reverse().join("."))} · ${esc(l.t)}</span><span></span><span class="num">${l.r}/${l.n}</span></div>`).join(""):`<p class="muted">Noch keine Runden.</p>`}</div>
@@ -1354,6 +1380,7 @@ function render(){
   else if(view.name==="subject")renderSubject(view.id);
   else if(view.name==="stickers")renderStickers();
   else if(view.name==="chesshome")renderChessHome();
+  else if(view.name==="testintro")renderTestIntro(view.id);
   else if(view.name==="chess")renderChess();
   else if(view.name==="parents")renderParents();
   else if(view.name==="pin")renderPin();
@@ -1385,7 +1412,7 @@ app.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)re
     case "sayde":speak(view.t.vocab[view.ids[view.i]][0]);break;
     case "card":cardResult(b.dataset.ok==="1");break;
     case "again":{const m=view.meta;if(m.cards){startCards(m.tid);break}
-      const g=m.again;if(g.k==="diktat"){startDiktat(g.id);break}if(g.k==="pairs"){startPairs(g.id);break}if(g.k==="quiz"){const t=TOPICS[g.id];startQuiz(buildRound(t),m)}else if(g.k==="mix")startQuiz(buildMix(g.id),m);else startQuiz(buildReview(),m);break}
+      const g=m.again;if(g.k==="diktat"){startDiktat(g.id);break}if(g.k==="pairs"){startPairs(g.id);break}if(g.k==="quiz"){const t=TOPICS[g.id];startQuiz(buildRound(t),m)}else if(g.k==="mix")startQuiz(buildMix(g.id),m);else if(g.k==="test")go({name:"testintro",id:g.id});else startQuiz(buildReview(),m);break}
     case "readres":speak(view.speakText);break;
     case "hello":{const m=document.getElementById("hello-msg");speak(`${greet()}, ${S.name}! ${m?m.textContent:""}`);b.classList.remove("wiggle");void b.offsetWidth;b.classList.add("wiggle");break}
     case "voice-test":speak(`Hallo ${S.name}! So klinge ich, wenn ich dir die Aufgaben vorlese. Es war einmal ein kleines Mädchen, das sehr gern lernte.`);break;
@@ -1432,6 +1459,8 @@ app.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)re
     case "catch-start":catchStart();break;
     case "catch-hit":catchHit();break;
     case "stickers":go({name:"stickers"});break;
+    case "test":go({name:"testintro",id});speak(TEST_INTRO);break;
+    case "test-go":{const s=SUBJECTS.find(x=>x.id===id);startQuiz(buildTest(id),{title:"Lernstand-Check: "+s.name,subject:id,test:true,again:{k:"test",id}});break}
     case "chesshome":case "ch-home":go({name:"chesshome"});break;
     case "ch-unit":stopGame();clearSheet();chStartUnit(id);window.scrollTo({top:0});break;
     case "ch-game":stopGame();clearSheet();chStartGame(+id);window.scrollTo({top:0});break;
